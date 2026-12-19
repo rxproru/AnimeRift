@@ -1,0 +1,26 @@
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*~
+
+# Claude Code: ajustes personales de cada uno (los compartidos van en .claude/settings.json)
+.claude/settings.local.json
+
+# Dependencias y salidas, por si algún día se añade una herramienta
+node_modules/
+dist/
+*.log
+
+# Copias y descargas sueltas del juego (la versión buena es index.html)
+*.zip
+Anime-Rift*.html
+
+# Secretos (por ejemplo, credenciales de un servidor TURN)
+.env
+.env.*

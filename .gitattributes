@@ -1,0 +1,2 @@
+# Mismos finales de línea (LF) en Windows, Mac y Linux, para que los diffs no se llenen de cambios falsos
+* text=auto eol=lf
