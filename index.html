@@ -1997,6 +1997,8 @@ function botInput(f,t,dt){
       case 16:down=d<230&&t.stun>.2;cast=down||d<140&&Math.abs(dy)<90;break;
       case 17:down=d>190&&d<590;up=dy<-65&&d<120;cast=down||up||d<160&&t.cooldown>.2;break;
     }
+    const canonBot=typeof canonBots!=='undefined'&&canonBots[characters[f.id].name];
+    if(canonBot){const c=canonBot(f,t,d,dy);cast=!!c;down=c==='down';up=c==='up';}
     if(cast){out.special=true;out.down=down;out.up=up;out.attack=false;}
   }
   if(out.special||out.shield){out.dash=false;out.jump=false;}
@@ -2206,7 +2208,7 @@ function drawExtraEffect(e,p,r){
 }
 
 function castSpecial(f, direction) {
-  if(typeof canonCast==='function'&&canonCast(f,direction))return;
+  if(!f.__noCanon&&typeof canonCast==='function'&&canonCast(f,direction))return;
   if(f.id>=18){castExpanded(f,direction);return;}
   if(f.id>=14){castExtraSpecial(f,direction);return;}
   const t=game.fighters[1-f.index], face=f.face;
@@ -2270,7 +2272,7 @@ function castSpecial(f, direction) {
     case 5:if(boost)fx('pressure',{width:510,height:120,x:f.x+face*230,damage:30,delay:.15,duration:.5});else for(const vy of [-160,0,160])projectile(f,'wind',{vx:face*650,vy,radius:15,damage:8});f.vx=-face*200;f.action=.35;break;
     case 6:
       for(let i=0;i<3;i++){
-        const tx=t.x+(i-1)*60;
+        const tx=t.x+(i-1)*15;
         fx('waterLens',{x:tx,y:Math.max(150,t.y-260),damage:0,duration:.75+i*.16,width:65});
         fx('megiddo',{x:tx,y:Math.max(150,t.y-260),endX:tx,endY:t.y+15,width:0,damage:7+(f.storedPower||0)/3,energyShot:true,delay:.55+i*.16,duration:.74+i*.16,direction:'down',barrage:i<2});
       }
@@ -3881,7 +3883,9 @@ function canonCast(f,direction){
   const B=(art,o={})=>E(art,{x:f.x+face*60,y:f.y-48,width:100,height:95,damage:16,delay:.12,duration:.4,energyShot:false,...o});
   const boom=(color,size,shake)=>()=>impactBurst(f,t.x,t.y-50,color,size,shake);
   const jump=(vx=80,vy=680)=>{f.vx=face*vx;f.vy=-vy;f.grounded=false;f.recovery=true;f.jumps=Math.max(1,f.jumps);};
-  const ctx={f,t,face,floor,E,B,boom,jump,dist:Math.abs(t.x-f.x),near:t.lives>0&&onStage(t)};
+  // base(): usa el movimiento original del luchador y le añade impactos vistosos al conectar
+  const base=(color)=>{const n=game.effects.length;f.__noCanon=true;try{castSpecial(f,direction);}finally{f.__noCanon=false;}for(const e of game.effects.slice(n))if(e.damage>0&&e.owner===f.index){const prev=e.onConnect;e.onConnect=(x)=>{if(prev)prev(x);impactBurst(f,t.x,t.y-50,color,90+e.damage*4,Math.min(.3,e.damage/90));};}};
+  const ctx={f,t,face,floor,E,B,boom,jump,base,dist:Math.abs(t.x-f.x),near:t.lives>0&&onStage(t)};
   if(!kit[k])return false;
   f.cooldown=.85;f.action=.35;f.pose='special';
   kit[k](ctx);
@@ -3991,12 +3995,100 @@ canonKits['Deku']=[
 ];
 
 combatProfiles[5].min=70;combatProfiles[5].max=220;combatProfiles[5].tip='Se acerca para soltar los Smash de One For All.';
+
+// IA de los kits canónicos: qué especial usa la CPU según la distancia (d) y la altura (dy).
+const canonBots={
+  'Goku':(f,t,d,dy)=>d>200&&d<650&&Math.abs(dy)<80?'forward':d>140&&d<460&&t.grounded&&Math.random()<.35?'up':null,
+  'Naruto':(f,t,d,dy)=>d<210&&Math.abs(dy)<90?'forward':d>250&&d<600?'down':null,
+  'Luffy':(f,t,d,dy)=>dy<-80&&d<150?'up':d<230&&Math.abs(dy)<90?(Math.random()<.45?'down':'forward'):d<320&&Math.abs(dy)<90?'forward':null,
+  'Ichigo':(f,t,d,dy)=>dy<-70&&d<200?'up':d>300&&d<640&&Math.abs(dy)<70?'down':d>150&&d<560&&Math.abs(dy)<100?'forward':null,
+  'Tanjiro':(f,t,d,dy)=>dy<-70&&d<200?'up':d<110&&Math.abs(dy)<60?'down':d<270&&Math.abs(dy)<90?'forward':null,
+  'Deku':(f,t,d,dy)=>d<240&&Math.abs(dy)<100?'forward':d>260&&d<700&&Math.abs(dy)<80?'down':null,
+  'Rimuru':(f,t,d,dy)=>d>190&&d<620?(Math.random()<.4?'down':'forward'):null,
+  'Kaneki':(f,t,d,dy)=>dy<-80&&d<250?'up':d>120&&d<330&&Math.random()<.4?'down':d<190&&Math.abs(dy)<100?'forward':null,
+  'Frieren':(f,t,d,dy)=>d<240&&!f.recovery&&Math.random()<.4?'up':d>200&&d<650?'forward':null,
+  'Sung Jinwoo':(f,t,d,dy)=>d<420&&Math.random()<.35?'down':!game.effects.some(e=>e.owner===f.index&&e.hunt)?'forward':null,
+  'Eren':(f,t,d,dy)=>d<120?'up':d<240&&Math.abs(dy)<100?'forward':d<700&&Math.random()<.5?'down':null,
+  'Kirito':(f,t,d,dy)=>dy<-65&&d<120?'up':d<100&&t.action<=0?'down':d<240&&Math.abs(dy)<100?'forward':null
+};
 canonText('Goku',['Kamehameha','Teletransportación','Respuesta instintiva'],['Junta la energía en las manos y suelta una onda azul enorme. Si te golpean mientras cargas, se cancela.','Dos dedos en la frente: desapareces y apareces a la espalda del rival con una patada. Si está lejos, subes en el aire.','Ultra Instinto: esquiva el siguiente golpe y responde junto al atacante.']);
 canonText('Naruto',['Rasengan','Uzumaki Rendan','Rasenshuriken'],['Embiste con una esfera de chakra que tritura al rival y lo lanza lejos.','Un clon de sombra te lanza hacia arriba mientras pateas al rival.','Shuriken de viento que frena y estalla en una tormenta de cuchillas.']);
 canonText('Luffy',['Gomu Gomu no Gatling','Gomu Gomu no Rocket','Gear Third: Elephant Gun'],['Ráfaga de puñetazos estirados a media distancia, con remate.','Se estira y sale disparado hacia arriba golpeando con el puño.','Infla el brazo hasta hacerlo gigante y aplasta: rompe escudos. Lenta, pero devastadora.']);
 canonText('Ichigo',['Getsuga Tenshō','Shunpo','Cero'],['Lanza una media luna de reiatsu negro y rojo que atraviesa el escenario.','Paso instantáneo hacia delante dejando imágenes residuales y un corte ascendente.','Se pone la máscara hollow y dispara un Cero rojo en línea recta.']);
 canonText('Tanjiro',['Agua: Dragón cambiante','Hinokami Kagura: Danza','Cabezazo de Kamado'],['Décima forma: avanza con un dragón de agua que encadena cortes.','Salto con un tajo circular de fuego solar.','Embiste con su cabeza durísima: poco daño, pero aturde un segundo entero.']);
 canonText('Deku',['Detroit Smash','Látigo negro','Delaware Smash: Air Force'],['Carga One For All y suelta una onda de presión enorme. Rompe escudos.','Se engancha a una plataforma superior y tira de ti.','Un toque del dedo dispara una bala de aire rápida a larga distancia.']);
+
+// ── RIMURU · Tensei Shitara Slime ──
+canonKits['Rimuru']=[
+  ({base})=>base('#9fe3ff'), // Megiddo: se mantiene, con impactos
+  ({base})=>base('#9fe3ff'), // Alas de tormenta: se mantiene
+  ({f,t,E,boom})=>{ // Hell Flare: cúpula de llamas negras sobre el rival
+    f.action=.5;f.cooldown=1.35;const x=t.x,y=t.y-55;
+    E('hellFlare',{x,y,width:190,height:170,damage:6,delay:.6,duration:1.4,pulse:.25,barrage:true,energyShot:true,color:'#8a4dff',onConnect:()=>impactBurst(f,t.x,t.y-50,'#8a4dff',110,.08)});
+  }
+];
+// ── KANEKI · Tokyo Ghoul ──
+canonKits['Kaneki']=[
+  ({base})=>base('#ff4a5c'), // Kagune: empalar
+  ({base})=>base('#ff4a5c'), // Ancla de kagune
+  ({f,t,face,E,boom})=>{ // Kakuja: el ciempiés emerge del suelo hacia el rival
+    f.vx=0;f.action=.7;f.cooldown=1.3;const gy=game.platforms[0].y-40;
+    const reach=Math.max(90,Math.min(320,Math.abs(t.x-f.x)));for(let i=0;i<3;i++)E('centipede',{x:f.x+face*(reach-(2-i)*28),y:gy,width:95,height:120,damage:i===2?11:6,delay:.18+i*.16,duration:.5+i*.16,energyShot:false,barrage:i<2,direction:'up',seed:i,color:'#c21f35',onConnect:i===2?boom('#ff4a5c',160,.22):null});
+  }
+];
+// ── FRIEREN · Sousou no Frieren ──
+canonKits['Frieren']=[
+  ({base})=>base('#d9f2ff'), // Zoltraak
+  ({f,t,face,E,jump})=>{ // Vuelo y lluvia de Zoltraak desde el aire
+    jump(40,560);f.float=.7;f.action=.5;f.cooldown=1.15;
+    for(let i=0;i<3;i++){const sx=f.x+(i-1)*40,sy=f.y-150;E('rune',{x:sx,y:sy,width:40,height:40,duration:.4+i*.15,color:'#d9f2ff'});
+      E('zolt',{x:(sx+t.x)/2,y:(sy+t.y-45)/2,width:Math.abs(t.x-sx)+25,height:Math.abs(t.y-45-sy)+25,segment:[sx,sy,t.x+(i-1)*14,t.y-45],damage:7,delay:.4+i*.15,duration:.62+i*.15,barrage:i<2,cancelOnHit:true,color:'#e9f7ff',onConnect:()=>impactBurst(f,t.x,t.y-50,'#d9f2ff',100,.08)});}
+  },
+  ({base})=>base('#d9f2ff') // Barrera
+];
+// ── SUNG JINWOO · Solo Leveling ──
+canonKits['Sung Jinwoo']=[
+  ({base})=>base('#9b7bff'), // ¡Levántate!
+  ({base})=>base('#9b7bff'), // Intercambio de sombras
+  ({f,t,face,E,dist,near})=>{ // Autoridad del Gobernante: telequinesis, eleva y estrella
+    f.vx=0;f.action=.75;f.cooldown=1.3;
+    const hand=E('rulerHand',{x:t.x,y:t.y-60,width:120,height:120,duration:.9,color:'#7ab8ff'});
+    if(!(near&&dist<420))return;
+    E('rulerGrip',{x:t.x,y:t.y-48,width:80,height:110,damage:6,delay:.15,duration:.3,energyShot:true,color:'#7ab8ff',onConnect:()=>{
+      t.vx=0;t.vy=-620;t.stun=Math.max(t.stun,.7);hand.follow=false;
+      E('rulerSlam',{x:t.x,y:t.y-48,width:1,height:1,duration:.7,tick:e=>{hand.x=t.x;hand.y=t.y-60;if(e.age>.38&&!e.done){e.done=true;t.vy=1100;E('crack',{x:t.x,y:game.platforms[0].y-25,width:170,height:70,damage:13,delay:.18,duration:.45,energyShot:false,color:'#7ab8ff',onConnect:()=>impactBurst(f,t.x,t.y-30,'#7ab8ff',200,.32)});}}});
+    }});
+  }
+];
+// ── EREN · Shingeki no Kyojin ──
+canonKits['Eren']=[
+  ({f,t,face,E,B})=>{ // Puñetazo del Titán de Ataque
+    f.vx=0;f.action=.85;f.cooldown=1.3;
+    E('steam',{follow:true,width:100,height:110,duration:.5,color:'#f2e6dc'});
+    B('titanFist',{follow:true,front:150,width:230,height:150,damage:24,delay:.45,duration:.8,breakShield:true,color:'#d9a77f',onConnect:()=>{impactBurst(f,t.x,t.y-50,'#ffcf9a',220,.35);t.vx=face*600;t.vy=-260;}});
+  },
+  ({f,t,face,E,jump})=>{ // Rayo de transformación
+    E('transformBolt',{x:f.x,y:f.y-170,width:150,height:340,damage:16,delay:.12,duration:.55,energyShot:false,direction:'up',color:'#ffe46b',onConnect:()=>impactBurst(f,t.x,t.y-50,'#ffe46b',170,.3)});
+    impactBurst(f,f.x,f.y-30,'#ffe46b',160,.25);jump(30,760);
+  },
+  ({f,t,face,E})=>{ // Martillo de Guerra: púas de endurecimiento bajo el rival
+    f.action=.55;f.cooldown=1.3;const x=Math.max(game.platforms[0].x+40,Math.min(game.platforms[0].x+game.platforms[0].w-40,t.x)),gy=game.platforms[0].y;
+    for(let i=-1;i<=1;i++)E('bone',{x:x+i*45,y:gy-50,width:60,height:120,damage:i===0?20:0,delay:.55+Math.abs(i)*.06,duration:1,energyShot:false,direction:'up',color:'#dff4ff',onConnect:i===0?()=>impactBurst(f,t.x,t.y-50,'#dff4ff',160,.25):null});
+    E('crack',{x,y:gy-20,width:150,height:40,duration:.55,color:'#dff4ff'});
+  }
+];
+// ── KIRITO · Sword Art Online ──
+canonKits['Kirito']=[
+  ({base})=>base('#bfe9ff'), // Vorpal Strike
+  ({base})=>base('#bfe9ff'), // Vertical Square
+  ({base})=>base('#bfe9ff')  // The Eclipse
+];
+
+canonText('Rimuru',['Megiddo: juicio de luz','Alas de tormenta','Hell Flare'],['Tres lentes de agua fijan la posición del rival y disparan rayos de luz desde el cielo. La energía devorada aumenta su daño.','Despliega alas, asciende y deja una descarga de rayo negro en el punto de partida.','Una cúpula de llamas negras aparece sobre el rival tras un aviso y lo quema varias veces. Sal de ella a tiempo.']);
+canonText('Kaneki',['Kagune: empalar','Ancla de kagune','Kakuja: ciempiés'],['Tentáculos sujetan brevemente al enemigo antes del último latigazo.','Se aferra al rival si está cerca; si no, te impulsa en diagonal.','El kagune de ciempiés brota del suelo en tres tramos que avanzan hacia el rival.']);
+canonText('Frieren',['Zoltraak','Vuelo: lluvia de Zoltraak','Barrera defensiva'],['Tres sigilos fijan la posición del rival; los rayos llegan después.','Se eleva y dispara tres Zoltraak en picado hacia el rival.','Refleja proyectiles; los reflejos potencian el siguiente Zoltraak.']);
+canonText('Sung Jinwoo',['¡Levántate!','Intercambio de sombras','Autoridad del Gobernante'],['Invoca dos soldados que persiguen al rival durante tres segundos.','Intercambia posición con tu soldado más lejano; sin soldados, salto sombrío.','Una mano invisible levanta al rival por los aires y lo estrella contra el suelo.']);
+canonText('Eren',['Puño del Titán de Ataque','Rayo de transformación','Martillo de Guerra: púas'],['Entre vapor aparece el brazo del titán y suelta un puñetazo enorme. Rompe escudos.','Un rayo cae sobre ti al transformarte: daña a quien esté cerca y te lanza hacia arriba.','Púas de endurecimiento brotan del suelo bajo el rival tras un aviso.']);
 
 function drawCanonArt(e,p,r){
   const art=e.art,col=e.color||'#fff',R=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);};
@@ -4016,6 +4108,13 @@ function drawCanonArt(e,p,r){
   if(art==='ofaSpark'){ctx.save();ctx.strokeStyle='#7dff8a';ctx.shadowColor='#7dff8a';ctx.shadowBlur=12;ctx.lineWidth=2;for(let i=0;i<6;i++){const a=i*1.1+Math.floor(e.age*20);let x=Math.cos(a)*r*.3,y=Math.sin(a)*e.height*.3;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<3;j++){x+=Math.cos(a+j)*12;y+=Math.sin(a*2+j)*12;ctx.lineTo(x,y);}ctx.stroke();}ctx.restore();return true;}
   if(art==='detroit'){ctx.save();ctx.scale(e.face||1,1);const k=Math.min(1,(e.age-e.delay)/.25+.2);ctx.shadowColor='#7dff8a';ctx.shadowBlur=16;for(let i=0;i<4;i++){ctx.strokeStyle=i%2?'#9dffb0':'#ffffff';ctx.lineWidth=6-i;ctx.beginPath();ctx.ellipse(-r*.4+i*r*.28*k,0,14+i*10,e.height*.25+i*12*k,0,-Math.PI/2,Math.PI/2);ctx.stroke();}R(-r,-6,r*k*1.6,12,'#ffffffaa');ctx.restore();return true;}
   if(art==='airBullet'){ctx.save();ctx.scale(e.face||1,1);ctx.shadowColor=col;ctx.shadowBlur=14;ctx.strokeStyle=col;ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(-i*14,0,6+i*3,12+i*5,0,-Math.PI/2,Math.PI/2);ctx.stroke();}ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(6,0,7,0,Math.PI*2);ctx.fill();ctx.restore();return true;}
+  if(art==='hellFlare'){const k=Math.min(1,e.age/.25),rr=r*k,h=e.height/2*k;ctx.save();ctx.shadowColor='#8a4dff';ctx.shadowBlur=24;ctx.fillStyle='#120a1e';ctx.globalAlpha*=.85;ctx.beginPath();ctx.ellipse(0,0,rr,h,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha/=.85;ctx.strokeStyle='#8a4dff';ctx.lineWidth=4;ctx.stroke();for(let i=0;i<9;i++){const a=i*.7+e.age*3,x=Math.cos(a)*rr*.6,y=Math.sin(a*1.3)*h*.5;ctx.fillStyle=i%2?'#2a1240':'#5a2a9c';ctx.beginPath();ctx.moveTo(x-8,y+10);ctx.quadraticCurveTo(x,y-22-Math.sin(e.age*12+i)*8,x+8,y+10);ctx.fill();}ctx.restore();return true;}
+  if(art==='centipede'){ctx.save();const k=Math.min(1,(e.age-e.delay)/.15),hh=e.height*k;for(let i=0;i<6;i++){const y=20-i*hh/6,x=Math.sin(i*.9+e.age*10+(e.seed||0))*10;R(x-13,y-12,26,14,i%2?'#a3172b':'#d4283f');R(x-17,y-8,6,4,'#f0d9dc');R(x+11,y-8,6,4,'#f0d9dc');}R(-10,20-hh-8,20,16,'#e23a51');R(-6,20-hh-4,4,4,'#ffffff');R(2,20-hh-4,4,4,'#ffffff');ctx.restore();return true;}
+  if(art==='zolt'&&e.segment){const [ax,ay,bx,by]=e.segment,len=Math.hypot(bx-ax,by-ay),w=9*(1-p*.4);ctx.save();ctx.translate(ax-e.x,ay-e.y);ctx.rotate(Math.atan2(by-ay,bx-ax));ctx.shadowColor='#bfe6ff';ctx.shadowBlur=18;ctx.fillStyle='#bfe6ff';ctx.fillRect(0,-w,len,w*2);ctx.fillStyle='#ffffff';ctx.fillRect(0,-w*.4,len,w*.8);ctx.restore();return true;}
+  if(art==='rulerHand'){ctx.save();ctx.globalAlpha*=.45+Math.sin(e.age*10)*.1;ctx.shadowColor=col;ctx.shadowBlur=20;ctx.fillStyle=col;R(-22,-10,44,40,col);for(let i=0;i<4;i++)R(-22+i*12,-40-(i===1||i===2?8:0),9,32+(i===1||i===2?8:0),col);R(22,-2,16,9,col);ctx.restore();return true;}
+  if(art==='rulerGrip'||art==='rulerSlam'){return true;}
+  if(art==='titanFist'){ctx.save();ctx.scale(e.face||1,1);const g=Math.min(1,(e.age-e.delay)/.12+.3);ctx.shadowColor='#ffb37a';ctx.shadowBlur=14;R(-r,-14,r*1.2*g,28,'#c98d66');R(-r,-14,r*1.2*g,4,'#e8b48c');ctx.save();ctx.translate(-r+r*1.2*g,0);R(-6,-34,56,64,'#d9a77f');R(-6,-34,56,6,'#f1c9a6');for(let i=0;i<4;i++)R(0+i*13,-28,9,10,'#b98260');for(let i=0;i<3;i++)R(-20+i*8,-40-i*6,10,10,'#ffffff55');ctx.restore();ctx.restore();return true;}
+  if(art==='transformBolt'){ctx.save();const h=e.height/2;ctx.shadowColor=col;ctx.shadowBlur=26;for(let j=0;j<3;j++){ctx.strokeStyle=j?'#ffffff':col;ctx.lineWidth=j?3:12;ctx.beginPath();let x=0;ctx.moveTo(0,-h);for(let y=-h;y<=h;y+=34){x=((y*7+Math.floor(e.age*30)*13+j*5)%40)-20;ctx.lineTo(x,y);}ctx.stroke();}ctx.globalAlpha*=.3;ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(0,h-10,r*.9,24,0,0,Math.PI*2);ctx.fill();ctx.restore();return true;}
   if(art==='smoke'){ctx.save();ctx.globalAlpha*=Math.max(0,1-e.age/.45);ctx.fillStyle=col;for(let i=0;i<6;i++){const a=i*1.05;ctx.beginPath();ctx.arc(Math.cos(a)*r*.6*(1+e.age),Math.sin(a)*r*.4*(1+e.age),12+e.age*20,0,Math.PI*2);ctx.fill();}ctx.restore();return true;}
   return false;
 }
