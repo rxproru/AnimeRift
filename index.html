@@ -419,6 +419,8 @@ const identityGuide={
 };
 function installIdentity(){characters.forEach((c,id)=>{const guide=identityGuide[c.name];if(guide){c.special=guide.slice(0,3);c.tips=guide.slice(3).map(x=>x.slice(2));c.identity=true;combatProfiles[id].tip=c.tips[2];}});}
 function sig(f){return f.signatureState||(f.signatureState={charge:0,marks:[],mode:0,clock:0});}
+// Impacto vistoso: anillo que se expande, chispas y un temblor corto de pantalla.
+function impactBurst(f,x,y,color,size=120,shake=.12){identityEffect(f,'shockRing',{x,y,width:size,height:size,duration:.32,color});particles(x,y,color,14);particles(x,y,'#ffffff',5);game.shake=Math.max(game.shake||0,shake);}
 function identityEffect(f,art,options={}){
   return effect(f,'expanded',{art,signature:f.id,identity:true,energyShot:true,damage:0,width:80,height:90,delay:0,duration:.6,...options});
 }
@@ -563,7 +565,7 @@ function identityCast(f,direction){
       else if(k===1){jump(70,640);for(const side of [-1,1])zone('dragon',f.x+side*85,f.y-45,100,12,.15);}
       else{const list=s.marks.splice(0);if(!list.length)B('jaw',{width:170,damage:11,repel:true});list.forEach((a,i)=>{a.life=0;zone('explosion',a.x,a.y,130,16,.2+i*.12);});}break;
     case 'Sung Suho':
-      if(k===0){for(let i=0;i<2;i++)B('claw',{follow:true,front:60,damage:8,delay:.08+i*.22,duration:.24+i*.22,barrage:i===0,onConnect:()=>s.prey=game.time+3});}
+      if(k===0){E('wolf',{x:f.x-face*20,y:f.y-52,vx:face*460,width:70,height:95,duration:.42,fade:.5});for(let i=0;i<2;i++)B('claw',{follow:true,front:60,damage:8,delay:.08+i*.22,duration:.24+i*.22,barrage:i===0,onConnect:()=>{s.prey=game.time+3;impactBurst(f,t.x,t.y-50,'#9ed9f4',i?150:105,i?.18:.08);}});}
       else if(k===1){jump(s.prey>game.time?370:180,700);B('wolf',{follow:true,height:150,damage:s.prey>game.time?21:12,direction:'up'});s.prey=0;}
       else{const a=summon('ant',f.x,10);a.duration=a.life=1.4;a.pulse=0;a.tick=(e,dt)=>{if(s.prey>game.time)e.x+=Math.sign(t.x-e.x)*120*dt;};a.onConnect=()=>{if(s.prey>game.time)f.energy=Math.min(100,f.energy+15);s.prey=0;a.life=0;};}break;
     case 'Ymir Fritz':
@@ -591,7 +593,7 @@ function identityCast(f,direction){
       else if(k===1){jump(270,720);B('cross',{follow:true,height:155,damage:13,onConnect:()=>s.confirmed=1});}
       else{E('crystal',{x:f.x+face*150,y:gy,width:220,height:85,damage:10,delay:.3,duration:.65,onConnect:e=>{t.vx=Math.sign(t.x-e.x||face)*650;}});}break;
     case 'Yuta':
-      if(k===0){if(!s.marks.length){const a=E('rika',{x:f.x-face*70,y:f.y-55,width:85,height:120,damage:0,duration:5});capMarks(s,a,1);B('rika',{width:160,height:125,damage:10,delay:.2});}else{const a=s.marks[0],dx=Math.sign(t.x-a.x)||face;a.x+=dx*Math.min(240,Math.max(0,Math.abs(t.x-a.x)-60));B('rika',{x:a.x+dx*40,y:a.y,width:190,height:125,damage:21});}}
+      if(k===0){if(!s.marks.length){const a=E('rika',{x:f.x-face*70,y:f.y-55,width:85,height:120,damage:0,duration:5});capMarks(s,a,1);impactBurst(f,a.x,a.y,'#bfaaff',150,.12);particles(a.x,a.y,'#292235',16);B('rika',{width:160,height:125,damage:10,delay:.2,onConnect:()=>impactBurst(f,t.x,t.y-50,'#bfaaff',120,.12)});}else{const a=s.marks[0],dx=Math.sign(t.x-a.x)||face,x0=a.x;a.x+=dx*Math.min(240,Math.max(0,Math.abs(t.x-a.x)-60));for(let i=1;i<=3;i++)E('rika',{x:x0+(a.x-x0)*i/4,y:a.y,width:85,height:120,duration:.18+i*.06,fade:.18*i});particles(a.x,a.y,'#bfaaff',10);B('rika',{x:a.x+dx*40,y:a.y,width:190,height:125,damage:21,onConnect:()=>impactBurst(f,t.x,t.y-50,'#bfaaff',170,.22)});}}
       else if(k===1){jump(-90,620);f.reflect=.45;E('mirror',{follow:true,width:140,height:140,duration:.45});}
       else{B('voice',{width:180,damage:6,grip:true,onConnect:()=>{s.marks.forEach(a=>B('rika',{x:t.x,y:t.y-48,damage:17,delay:.35,duration:.6}));}});}break;
     case 'Kenjaku':
@@ -788,6 +790,7 @@ function drawIdentityLinks(){
 
 function drawIdentityArt(e,p,r){
   if(!e.identity)return false;
+  if(e.art==='shockRing'){const k=Math.min(1,p*1.4),rr=r*(.3+k*.9);ctx.save();ctx.globalAlpha*=1-k*.8;ctx.lineWidth=7*(1-k)+2;ctx.strokeStyle=e.color;ctx.beginPath();ctx.arc(0,0,rr,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,rr*.7,0,Math.PI*2);ctx.stroke();for(let i=0;i<10;i++){const a=i*Math.PI/5+e.x;ctx.beginPath();ctx.moveTo(Math.cos(a)*rr*.85,Math.sin(a)*rr*.85);ctx.lineTo(Math.cos(a)*rr*1.3,Math.sin(a)*rr*1.3);ctx.stroke();}ctx.restore();return true;}
   const owner=game.fighters[e.owner],name=characters[owner.id].name;
   if(e.segment){const [ax,ay,bx,by]=e.segment;ctx.save();const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy);ctx.translate(ax-e.x,ay-e.y);ctx.rotate(Math.atan2(dy,dx));ctx.strokeStyle=e.color;ctx.lineWidth=12*(1-p)+3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(length,0);ctx.stroke();
     if(name==='Kenjaku'){for(let j=0;j<3;j++){ctx.lineWidth=3;ctx.beginPath();for(let x=0;x<=length;x+=8){ctx.lineTo(x,Math.sin(x*.035+e.age*19+j*2.094)*(18-x/Math.max(1,length)*12));}ctx.stroke();}}
@@ -1987,7 +1990,7 @@ function castExtraSpecial(f,direction){
     return;
   }
   if(f.id===14){f.vx=face*60;f.action=.8;f.cooldown=1.15;fx('dragonSlayer',{follow:true,front:60,width:210,height:130,damage:28,breakShield:true,delay:.3,duration:.65,cancelOnHit:true});}
-  if(f.id===15){f.action=.35;f.cooldown=.85;projectile(f,'blackSlash',{vx:face*500,damage:16,radius:26,life:.9,cutsMagic:true});}
+  if(f.id===15){f.action=.35;f.cooldown=.85;projectile(f,'blackSlash',{vx:face*500,damage:16,radius:26,life:.9,cutsMagic:true});impactBurst(f,f.x+face*45,f.y-52,'#f06488',110,.14);particles(f.x+face*30,f.y-52,'#160e25',12);}
   if(f.id===16){f.action=.8;f.cooldown=1.1;for(let i=0;i<4;i++)fx('normalPunches',{follow:true,front:60,width:135,height:100,damage:i===3?12:4,delay:.08+i*.18,duration:.23+i*.18,barrage:true,finisher:i===3,variant:i});}
   if(f.id===17){f.vx=0;f.action=.9;f.cooldown=1.3;fx('nenCharge',{follow:true,front:25,damage:0,duration:.55});fx('nenRock',{follow:true,front:75,width:150,height:100,damage:32,delay:.55,duration:.78,cancelOnHit:true});}
 }
@@ -2457,7 +2460,7 @@ function update(dt) {
     projectile.y += (projectile.vy || 0) * dt;
     projectile.age += dt;
     projectile.life -= dt;
-    if(projectile.cutsMagic)for(const o of game.projectiles)if(o.owner!==projectile.owner&&o.life>0&&Math.hypot(o.x-projectile.x,o.y-projectile.y)<projectile.radius+(o.radius||20)){o.life=0;particles(o.x,o.y,'#262130',10);}
+    if(projectile.cutsMagic){if(Math.random()<.6)particles(projectile.x-Math.sign(projectile.vx)*20,projectile.y+(Math.random()-.5)*50,Math.random()<.5?'#f06488':'#160e25',1);for(const o of game.projectiles)if(o.owner!==projectile.owner&&o.life>0&&Math.hypot(o.x-projectile.x,o.y-projectile.y)<projectile.radius+(o.radius||20)){o.life=0;particles(o.x,o.y,'#262130',14);impactBurst(game.fighters[projectile.owner],o.x,o.y,'#f06488',150,.2);game.messages.push({text:'¡ANTIMAGIA!',x:o.x,y:o.y-30,life:.8,color:'#f06488'});}}
     if(identityFieldIntercept(projectile,true))continue;
     const target = game.fighters[1 - projectile.owner];
     const distance = Math.hypot(target.x - projectile.x, target.y - 50 - projectile.y);
@@ -2476,7 +2479,7 @@ function update(dt) {
       target.y += Math.sign(projectile.y - (target.y - 50)) * dt * 45;
     }
     if (!projectile.struck && overlaps({ x: projectile.x - projectile.radius, y: projectile.y - projectile.radius, w: projectile.radius * 2, h: projectile.radius * 2 }, hurtbox(target))) {
-      const couldHit=target.invincible<=0&&!target.blocking;damage(target, game.fighters[projectile.owner], projectile.damage, 'forward', Math.sign(projectile.vx),true);if(couldHit&&projectile.slow)target.slowTime=.7;
+      const couldHit=target.invincible<=0&&!target.blocking;damage(target, game.fighters[projectile.owner], projectile.damage, 'forward', Math.sign(projectile.vx),true);if(couldHit&&projectile.cutsMagic)impactBurst(game.fighters[projectile.owner],target.x,target.y-50,'#f06488',140,.22);if(couldHit&&projectile.slow)target.slowTime=.7;
       if(projectile.boomerang)projectile.struck=true;else projectile.life = 0;
     }
     if (projectile.life <= 0 && ['gravity', 'shuriken', 'fireArrow'].includes(projectile.type)) {
@@ -2683,7 +2686,7 @@ function drawEffect(e) {
   const progress = (e.age - e.delay) / Math.max(.01, e.duration - e.delay);
   const radius = e.width / 2;
   ctx.save();
-  ctx.globalAlpha = Math.min(1, e.life * 7);
+  ctx.globalAlpha = Math.min(1, e.life * 7)*(e.fade||1);
   ctx.translate(e.x, e.y);
   ctx.shadowColor=e.color;ctx.shadowBlur=9;
   ctx.strokeStyle = e.color; ctx.fillStyle = e.color; ctx.lineWidth = 4;
@@ -2862,7 +2865,8 @@ function drawProjectile(p) {
   if(p.type==='powerOrb'){ctx.beginPath();ctx.arc(0,0,p.radius,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,p.radius*.45,0,Math.PI*2);ctx.fill();ctx.restore();return;}
   if(p.type==='expanded'){drawExpandedArt(p,Math.min(1,p.age),p.radius*1.5);ctx.restore();return;}
   if(p.type==='energyCut'){ctx.rotate(-.7);ctx.strokeStyle='#fff0ec';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-40);ctx.lineTo(0,40);ctx.stroke();ctx.strokeStyle='#ee728088';ctx.lineWidth=10;ctx.stroke();}
-  else if(p.type==='blackSlash'){drawAntiSlash(ctx,Math.sign(p.vx),1,p.age);
+  else if(p.type==='blackSlash'&&p.cutsMagic){const d=Math.sign(p.vx);for(let i=3;i>=1;i--){ctx.save();ctx.globalAlpha*=.3/i;ctx.translate(-d*i*24,0);drawAntiSlash(ctx,d,1.35-i*.08,p.age);ctx.restore();}ctx.save();ctx.globalAlpha*=.5+Math.sin(p.age*40)*.2;ctx.strokeStyle='#ffd1dc';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-d*90,-30);ctx.lineTo(d*8,0);ctx.lineTo(-d*90,30);ctx.stroke();ctx.restore();drawAntiSlash(ctx,d,1.35,p.age);
+  }else if(p.type==='blackSlash'){drawAntiSlash(ctx,Math.sign(p.vx),1,p.age);
   }else if(p.type==='nenPaper'){
     ctx.rotate(p.age*3);ctx.fillStyle='#f2c14d';ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff6bb';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff5ba';ctx.fillRect(-6,-9,12,18);
     for(let i=0;i<5;i++){ctx.rotate(Math.PI*2/5);ctx.fillRect(18,-2,20,4);}
