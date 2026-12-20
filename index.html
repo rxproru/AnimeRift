@@ -1433,22 +1433,22 @@ function activateUltimate(f){
   const t=game.fighters[1-f.index],face=f.face,name=characters[f.id].name;
   const fx=(art,o={})=>identityEffect(f,art,{ultimate:true,ultName:name,energyShot:true,damage:0,delay:0,duration:.8,width:160,height:120,...o});
   const hit=(art,o={})=>fx(art,{x:f.x+face*80,y:f.y-48,damage:20,width:160,height:120,energyShot:false,delay:.15,duration:.45,...o});
-  const beam=(art,x,y,ex,ey,dmg,delay)=>fx(art,{x:(x+ex)/2,y:(y+ey)/2,width:Math.abs(ex-x)+25,height:Math.abs(ey-y)+35,segment:[x,y,ex,ey],damage:dmg,delay,duration:delay+.24,cancelOnHit:true});
-  const chain=(count,art,damage,finish,interval=.18)=>{let confirmed=0;for(let i=0;i<count;i++)hit(art,{follow:true,front:65,width:150,height:155,damage:i===count-1?finish:damage,delay:.12+i*interval,duration:.23+i*interval,swordArt:true,tick:e=>{if(e.age>=e.delay&&i>confirmed)e.life=0;},onConnect:()=>{confirmed++;t.vx=face*60;t.vy=-35;f.vx=face*180;}});f.action=count*interval+.25;f.cooldown=f.action+.25;};
+  const beam=(art,x,y,ex,ey,dmg,delay,o={})=>fx(art,{x:(x+ex)/2,y:(y+ey)/2,width:Math.abs(ex-x)+25,height:Math.abs(ey-y)+35,segment:[x,y,ex,ey],damage:dmg,delay,duration:delay+.24,cancelOnHit:true,...o});
+  const chain=(count,art,damage,finish,interval=.18)=>{let confirmed=0;for(let i=0;i<count;i++)hit(art,{follow:true,front:65,width:150,height:155,damage:i===count-1?finish:damage,delay:.2+i*interval,duration:.31+i*interval,swordArt:true,tick:e=>{if(e.age>=e.delay&&i>confirmed)e.life=0;},onConnect:()=>{confirmed++;t.vx=face*60;t.vy=-35;f.x=t.x-face*70;f.vx=t.vx;}});f.action=count*interval+.33;f.cooldown=f.action+.25;};
   switch(name){
-    case 'Goku':f.vx=face*540;hit('stars',{follow:true,front:65,width:130,damage:7,onConnect:()=>{f.x=t.x-face*75;chain(5,'stars',5,22,.19);}});break;
+    case 'Goku':f.vx=face*540;hit('stars',{follow:true,front:65,width:130,damage:7,onConnect:()=>{f.vx=0;t.vx=0;f.x=t.x-face*70;chain(5,'stars',5,22,.19);}});break;
     case 'Naruto':f.ultAvatar={kind:'fox',left:2};for(let i=0;i<3;i++)hit('claw',{follow:true,front:110,width:245,damage:8,delay:.2+i*.3,duration:.43+i*.3});fx('cosmos',{x:f.x+face*150,y:f.y-75,vx:face*350,width:95,height:95,damage:22,delay:1.1,duration:2.1});f.action=1.3;break;
     case 'Luffy':{const x=t.x;fx('bajrang',{x,y:game.platforms[0].y-80,width:210,height:160,damage:44,energyShot:false,delay:.85,duration:1.15,direction:'up',cancelOnHit:true});f.vy=-350;f.action=1.15;break;}
     case 'Ichigo':for(const side of [-1,1])fx('cross',{x:f.x+face*55,y:f.y-50+side*40,width:65,height:140,vx:face*470,vy:-side*90,damage:18,delay:.25+(side+1)*.09,duration:1.2});break;
     case 'Tanjiro':f.vx=face*270;for(let i=0;i<6;i++)hit('sun',{follow:true,front:55,width:170,height:150,damage:i===5?19:6,delay:.12+i*.21,duration:.29+i*.21,swordArt:true});f.action=1.5;break;
-    case 'Deku':hit('tendrils',{width:220,damage:6,grip:true,onConnect:()=>{f.vy=-430;f.x=t.x-face*55;chain(4,'pressure',7,24,.22);}});break;
-    case 'Rimuru':f.absorb=1.1;f.slime=1.1;f.action=1.45;fx('cosmos',{follow:true,width:190,height:150,duration:1.25,cancelOnHit:true,tick:e=>{if(f.stun>0){e.life=0;f.absorb=0;return;}if(e.age>1.1&&!e.triggered){e.triggered=true;const power=Math.min(9,f.storedPower||0);f.storedPower=0;for(let i=0;i<3;i++){const x=t.x+(i-1)*55;beam('stars',x-100,60,x,t.y-30,14+power,.15+i*.2);}}}});break;
+    case 'Deku':hit('tendrils',{width:220,damage:6,grip:true,onConnect:()=>{f.vx=0;f.x=t.x-face*60;t.vx=0;chain(4,'pressure',7,24,.22);}});break;
+    case 'Rimuru':f.absorb=1.1;f.slime=1.1;f.action=1.45;fx('cosmos',{follow:true,width:190,height:150,duration:1.25,cancelOnHit:true,tick:e=>{if(f.stun>0){e.life=0;f.absorb=0;return;}if(e.age>1.1&&!e.triggered){e.triggered=true;const power=Math.min(9,f.storedPower||0);f.storedPower=0;for(let i=0;i<3;i++){const x=t.x+(i-1)*20;beam('stars',x-100,60,x,t.y-30,14+power,.15+i*.2,{barrage:i<2});}}}});break;
     case 'Kaneki':for(let i=0;i<4;i++)hit('tendrils',{follow:true,front:85,width:210,height:130,damage:5,grip:true,delay:.15+i*.2,duration:.33+i*.2});hit('jaw',{x:f.x+face*120,width:260,height:180,damage:25,delay:1,duration:1.3});f.action=1.3;break;
-    case 'Frieren':for(let i=0;i<7;i++){const x=t.x+(i-3)*32,y=t.y-45;beam('rune',f.x+(i-3)*35,f.y-180-Math.abs(i-3)*15,x,y,8,.5+i*.13);}f.action=.9;break;
+    case 'Frieren':for(let i=0;i<7;i++){const x=t.x+(i-3)*12,y=t.y-45;beam('rune',f.x+(i-3)*35,f.y-180-Math.abs(i-3)*15,x,y,6,.5+i*.16,{barrage:i<6});}f.action=.9;break;
     case 'Sung Jinwoo':game.effects=game.effects.filter(e=>!(e.owner===f.index&&e.ultimate));for(let i=0;i<3;i++)fx(i===1?'ant':'knight',{x:f.x+(i-1)*90,y:f.y-48,width:70,height:115,damage:7,delay:.2+i*.16,duration:4,hunt:true,pulse:.75});break;
     case 'Eren':f.ultAvatar={kind:'founder',left:2.8};for(let i=0;i<10;i++)fx('titanStep',{x:game.platforms[0].x+45+i*85,y:game.platforms[0].y-30,width:85,height:65,damage:13,energyShot:false,delay:.5+i*.18,duration:.77+i*.18});f.action=.7;break;
     case 'Kirito':chain(16,'slash',3,18,.16);break;
-    case 'Gojo':fx('eyes',{x:f.x,y:f.y-48,width:310,height:230,damage:5,delay:.6,duration:.9,onConnect:()=>{t.stun=.75;beam('cosmos',f.x,f.y-48,t.x,t.y-48,32,.55);}});f.action=.8;break;
+    case 'Gojo':fx('eyes',{x:f.x,y:f.y-48,width:310,height:230,damage:5,delay:.6,duration:.9,onConnect:()=>{t.stun=.75;t.vx=0;t.vy=0;beam('cosmos',f.x,f.y-48,t.x,t.y-48,32,.55);}});f.action=.8;break;
     case 'Sukuna':fx('crown',{x:f.x,y:f.y-50,width:380,height:220,damage:7,pulse:.28,delay:.4,duration:2.6});break;
     case 'Guts':f.iron=1.6;f.vx=face*300;hit('slash',{follow:true,front:70,width:215,height:160,damage:17,delay:.3,duration:.57,swordArt:true});hit('slash',{follow:true,front:80,width:245,height:180,damage:28,delay:.85,duration:1.15,swordArt:true,breakShield:true});f.action=1.25;break;
     case 'Asta':f.antiMagic=.8;f.vx=face*530;hit('moon',{follow:true,front:75,width:220,height:180,damage:25,delay:.2,duration:.5,swordArt:true});fx('moon',{x:f.x+face*280,y:f.y-48,vx:-face*360,width:70,height:160,damage:16,delay:.6,duration:1.3});f.action=.65;break;
@@ -2267,11 +2267,11 @@ function castSpecial(f, direction) {
       for(let i=0;i<3;i++){
         const tx=t.x+(i-1)*60;
         fx('waterLens',{x:tx,y:Math.max(150,t.y-260),damage:0,duration:.75+i*.16,width:65});
-        fx('megiddo',{x:tx,y:Math.max(150,t.y-260),endX:tx,endY:t.y+15,width:0,damage:7+(f.storedPower||0)/3,energyShot:true,delay:.55+i*.16,duration:.74+i*.16,direction:'down'});
+        fx('megiddo',{x:tx,y:Math.max(150,t.y-260),endX:tx,endY:t.y+15,width:0,damage:7+(f.storedPower||0)/3,energyShot:true,delay:.55+i*.16,duration:.74+i*.16,direction:'down',barrage:i<2});
       }
       f.action=.5;f.cooldown=1.1;f.storedPower=0;break;
     case 7:for(let i=0;i<3;i++)fx('tendrils',{x:f.x+face*95,width:200,height:110,damage:i===2?15:4,grip:i<2,delay:i*.23,duration:.2+i*.23,variant:i});break;
-    case 8:for(let i=0;i<3;i++){const y=f.y-100+i*45;fx('sigil',{x:f.x+face*35,y,damage:0,duration:.5+i*.2});fx('zoltraak',{x:f.x+face*35,y,endX:t.x,endY:t.y-45,width:0,damage:9+(f.analysis||0),delay:.45+i*.2,duration:.65+i*.2});}f.analysis=0;break;
+    case 8:for(let i=0;i<3;i++){const y=f.y-100+i*45;fx('sigil',{x:f.x+face*35,y,damage:0,duration:.5+i*.2});fx('zoltraak',{x:f.x+face*35,y,endX:t.x,endY:t.y-45,width:0,damage:9+(f.analysis||0),delay:.45+i*.2,duration:.65+i*.2,barrage:i<2});}f.analysis=0;break;
     case 9:game.effects=game.effects.filter(e=>e.owner!==f.index||!e.hunt);for(const side of [-1,1])fx('shadowSoldier',{x:f.x+side*60,width:65,height:100,damage:7,hunt:true,pulse:.6,duration:3});break;
     case 10:fx('titanJaw',{x:f.x+face*100,width:200,height:160,damage:31,delay:.4,duration:.7});f.action=.6;break;
     case 11:
