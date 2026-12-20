@@ -4763,16 +4763,28 @@ addForm('Guts',{name:'Armadura del berserker',cry:'¡GRAAAAAH!',aura:'#3a0a14',d
 // ===== Mando (Gamepad API) =====
 // Cada mando conectado se asigna a un jugador (el 1.º a J1 y el 2.º a J2) y «pulsa» las teclas de ese jugador
 // en keys/pressed, igual que el táctil. Así funciona en local, contra la CPU, en historia y online sin tocar el combate.
-// Botones (disposición estándar): A ataque · B especial · X/Y saltar · RB/RT escudo · LB dash · LT ulti/poder ·
-// pulsar un stick: forma · stick derecho: ataque dirigido · Start/Back: pausa. Fuera del combate: menús con cruceta, A y B.
-const PAD_BUTTONS={attack:[0],special:[1],jump:[2,3],dash:[4],ultimate:[6],shield:[5,7]};
-const PAD_LABELS={
-  xbox:{attack:'A',special:'B',jump:'X',dash:'LB',ultimate:'LT',shield:'RB'},
-  ps:{attack:'✕',special:'○',jump:'□',dash:'L1',ultimate:'L2',shield:'R1'}
+// Los botones de cada acción se pueden cambiar en CONTROLES (padMaps, guardado en localStorage).
+// Fijos: stick izquierdo/cruceta mover, stick derecho ataque dirigido, Start/Back pausa. Menús: cruceta, A y B.
+const PAD_ACTIONS={attack:'Ataque',special:'Especial',jump:'Saltar',shield:'Escudo',dash:'Dash',ultimate:'Ulti / poder',form:'Transformación'};
+const PAD_DEFAULT={attack:[0],special:[1],jump:[2,3],dash:[4],ultimate:[6],shield:[5,7],form:[10,11]};
+const PAD_RESERVED=[8,9,12,13,14,15]; // pausa y cruceta
+const PAD_NAMES={
+  xbox:['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','↑','↓','←','→','Guía'],
+  ps:['✕','○','□','△','L1','R1','L2','R2','Share','Options','L3','R3','↑','↓','←','→','PS']
 };
+const PAD_STORE='anime-rift-pad-v1';
+const padCopy=m=>Object.fromEntries(Object.entries(m).map(([a,l])=>[a,[...l]]));
+let padMaps=[padCopy(PAD_DEFAULT),padCopy(PAD_DEFAULT)];
+try{const saved=JSON.parse(localStorage.getItem(PAD_STORE));if(Array.isArray(saved))saved.slice(0,2).forEach((m,i)=>{for(const a of Object.keys(PAD_DEFAULT))if(Array.isArray(m?.[a])&&m[a].every(Number.isInteger))padMaps[i][a]=m[a];});}catch{}
+const savePadMaps=()=>{try{localStorage.setItem(PAD_STORE,JSON.stringify(padMaps));}catch{}};
+let padListen=null; // {player, action} mientras se espera el botón nuevo
+
 const padState=[];
 function connectedPads(){try{return [...(navigator.getGamepads?.()||[])].filter(p=>p&&p.connected);}catch{return [];}}
 function padStyle(p){return /054c|playstation|dualsense|dualshock/i.test(p.id)||/wireless controller/i.test(p.id)&&!/xbox|xinput/i.test(p.id)?'ps':'xbox';}
+function padStyleOf(player){const p=connectedPads()[player]||connectedPads()[0];return p?padStyle(p):'xbox';}
+function padButtonName(player,i){return PAD_NAMES[padStyleOf(player)][i]??'B'+i;}
+function padLabel(player,action){const l=padMaps[player][action];return l.length?l.map(i=>padButtonName(player,i)).join('/'):'—';}
 function padUsedBy(player){const s=padState[player];return !!s&&performance.now()-s.lastUse<15000;}
 function padToast(text){
   let el=document.getElementById('padToast');
@@ -4782,20 +4794,22 @@ function padToast(text){
 function releasePads(){padState.forEach(s=>{if(s){s.held.forEach(k=>keys.delete(k));s.held=new Set();}});}
 addEventListener('gamepadconnected',e=>{
   const n=connectedPads().findIndex(p=>p.index===e.gamepad.index);
-  padToast('🎮 Mando conectado'+(n>=0&&n<2?' · J'+(n+1):''));updatePadHint();
+  padToast('🎮 Mando conectado'+(n>=0&&n<2?' · J'+(n+1):''));updatePadHint();renderPadBindings();
 });
-addEventListener('gamepaddisconnected',()=>{padToast('🎮 Mando desconectado');releasePads();updatePadHint();});
+addEventListener('gamepaddisconnected',()=>{padToast('🎮 Mando desconectado');releasePads();updatePadHint();renderPadBindings();});
 
 // ── En combate: el mando pulsa las teclas del jugador ──
-function padBattle(p,s,ctl){
+function padBattle(p,s,ctl,map){
   const b=i=>!!p.buttons[i]?.pressed,ax=p.axes[0]||0,ay=p.axes[1]||0,rx=p.axes[2]||0,ry=p.axes[3]||0;
   const want=new Set();
   if(b(14)||ax<-.35)want.add(ctl.left);
   if(b(15)||ax>.35)want.add(ctl.right);
   if(b(12)||ay<-.55)want.add(ctl.up);
   if(b(13)||ay>.55)want.add(ctl.down);
-  for(const [action,list] of Object.entries(PAD_BUTTONS))if(list.some(b))want.add(ctl[action]);
-  if(b(10)||b(11)){want.add(ctl.shield);want.add(ctl.special);} // forma
+  for(const [action,list] of Object.entries(map)){
+    if(!list.some(b))continue;
+    if(action==='form'){want.add(ctl.shield);want.add(ctl.special);}else want.add(ctl[action]);
+  }
   // Stick derecho: un golpe en esa dirección (arriba, abajo o girándose a un lado)
   const r=Math.hypot(rx,ry);
   if(r>.6&&!s.cHeld){s.cHeld=true;s.cTimer=5;s.cDir=Math.abs(ry)>Math.abs(rx)?(ry<0?'up':'down'):(rx<0?'left':'right');pressed.add(ctl.attack);}
@@ -4851,16 +4865,23 @@ function padMenu(p,s,now,edge){
   if(edge(0))padAccept();
   if(edge(1))padBack();
 }
+// ── Reasignar: el siguiente botón pulsado pasa a ser el de la acción elegida ──
+function padAssign(button){
+  const {player,action}=padListen,map=padMaps[player],old=map[action];
+  for(const a of Object.keys(map))if(a!==action&&map[a].includes(button)){map[a]=map[a].filter(i=>i!==button);if(!map[a].length)map[a]=old.filter(i=>i!==button);}
+  map[action]=[button];padListen=null;savePadMaps();renderPadBindings();updatePadHint();
+  padToast('J'+(player+1)+' · '+PAD_ACTIONS[action]+': '+padButtonName(player,button));
+}
 function padLoop(){
   const now=performance.now(),pads=connectedPads();
   pads.slice(0,2).forEach((p,player)=>{
-    const s=padState[player]||(padState[player]={held:new Set(),prev:[],lastUse:0,style:'xbox'});
-    s.style=padStyle(p);
+    const s=padState[player]||(padState[player]={held:new Set(),prev:[],lastUse:0});
     const down=p.buttons.map(x=>!!x?.pressed),edge=i=>down[i]&&!s.prev[i];
     if(down.some(Boolean)||p.axes.some(a=>Math.abs(a)>.5)){s.lastUse=now;document.body.classList.add('pad-on');}
     const fighting=currentScreen==='battle'&&game&&!game.paused&&!game.ended;
-    if((edge(9)||edge(8))&&currentScreen==='battle'&&game&&!game.ended&&!(typeof net!=='undefined'&&net.active))pauseMatch();
-    else if(fighting)padBattle(p,s,controls[player]);
+    if(padListen){const i=down.findIndex((d,k)=>d&&!s.prev[k]);if(i>=0){if(PAD_RESERVED.includes(i))padToast(padButtonName(player,i)+' está reservado: elige otro');else padAssign(i);}}
+    else if((edge(9)||edge(8))&&currentScreen==='battle'&&game&&!game.ended&&!(typeof net!=='undefined'&&net.active))pauseMatch();
+    else if(fighting)padBattle(p,s,controls[player],padMaps[player]);
     else{if(s.held.size){s.held.forEach(k=>keys.delete(k));s.held=new Set();}if(player===0||!padState[0])padMenu(p,s,now,edge);}
     s.prev=down;
   });
@@ -4868,7 +4889,7 @@ function padLoop(){
 }
 requestAnimationFrame(padLoop);
 addEventListener('pointerdown',()=>document.body.classList.remove('pad-nav'),true);
-addEventListener('keydown',e=>{if(!e.isTrusted)return;document.body.classList.remove('pad-nav');},true);
+addEventListener('keydown',e=>{if(!e.isTrusted)return;document.body.classList.remove('pad-nav');if(padListen&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();padListen=null;renderPadBindings();}},true);
 
 // ── Vibración: al recibir golpes (más fuerte cuanto más daño) y al transformarse ──
 function padOfFighter(i){if(i==null)return -1;if(typeof net!=='undefined'&&net.active)return i===netMine()?0:-1;return i===0?0:mode==='versus'?1:-1;}
@@ -4890,36 +4911,60 @@ damage=function(target,attacker,amount,...rest){
 const _padStartTransform=startTransform;
 startTransform=function(f){_padStartTransform(f);padRumble(padOfFighter(f.index),.8,1,420);if(padOfFighter(f.index)===0)phoneBuzz([40,40,90]);};
 
-// ── Textos: en combate, quien juega con mando ve los botones del mando ──
+// ── Textos: en combate, quien juega con mando ve sus botones ──
 const _padKeyName=keyName;
 keyName=function(code){
   if(currentScreen==='battle')for(let i=0;i<2;i++){
     if(!padUsedBy(i))continue;
-    const action=Object.keys(controls[i]).find(a=>controls[i][a]===code),label=action&&PAD_LABELS[padState[i].style][action];
-    if(label)return label;
+    const action=Object.keys(controls[i]).find(a=>controls[i][a]===code);
+    if(action&&padMaps[i][action])return padLabel(i,action).split('/')[0];
   }
   return _padKeyName(code);
 };
 formKeys=function(f){
-  if(document.body.classList.contains('touch')&&!padUsedBy(0))return 'BOTÓN FORMA';
-  const k=controls[typeof onlineControlIndex==='function'?onlineControlIndex(f.index):f.index];return keyName(k.shield)+'+'+keyName(k.special);
+  const i=typeof onlineControlIndex==='function'?onlineControlIndex(f.index):f.index;
+  if(padUsedBy(i)&&padMaps[i].form.length)return padLabel(i,'form').split('/')[0];
+  if(document.body.classList.contains('touch'))return 'BOTÓN FORMA';
+  return keyName(controls[i].shield)+'+'+keyName(controls[i].special);
 };
 function updatePadHint(){
   const n=connectedPads().length;let el=document.getElementById('padHint');
   if(!el){const p2=$('p2Hint');if(!p2)return;el=document.createElement('p');el.id='padHint';el.className=p2.className;p2.after(el);}
   el.hidden=!n;
-  const L=PAD_LABELS[connectedPads()[0]?padStyle(connectedPads()[0]):'xbox'];
-  el.innerHTML=`<b>🎮</b> Stick o cruceta mover · ${L.attack} ataque · ${L.special} especial · ${L.jump} saltar · ${L.shield} escudo · ${L.dash} dash · ${L.ultimate} ulti/poder · ${L.shield}+${L.special} o pulsar un stick: forma · stick derecho: ataque dirigido · Start pausa`;
+  const L=a=>padLabel(0,a);
+  el.innerHTML=`<b>🎮</b> Stick o cruceta mover · ${L('attack')} ataque · ${L('special')} especial · ${L('jump')} saltar · ${L('shield')} escudo · ${L('dash')} dash · ${L('ultimate')} ulti/poder · ${L('form')} forma · stick derecho: ataque dirigido · Start pausa`;
 }
-updatePadHint();
-// Guía del mando en el diálogo de controles
-$('bindingTable')?.insertAdjacentHTML('afterend','<div class="pad-help"><b>🎮 MANDO</b> (Xbox / PlayStation / genérico). Se conecta solo: el primer mando es J1 y el segundo J2.<br>Stick o cruceta: mover y apuntar · A/✕ ataque · B/○ especial · X/□ o Y/△ saltar · RB/R1 o RT/R2 escudo · LB/L1 dash · LT/L2 ulti o poder · RB+B (o pulsar un stick): transformación · stick derecho: ataque dirigido · Start: pausa.<br>En los menús: cruceta para moverte, A para elegir y B para volver.</div>');
+// ── CONTROLES: tabla para cambiar los botones de cada mando ──
+function renderPadBindings(){
+  const box=document.getElementById('padBindings');if(!box)return;
+  const pads=connectedPads();
+  box.querySelector('tbody').innerHTML=Object.entries(PAD_ACTIONS).map(([a,label])=>`<tr><td>${label}</td>${[0,1].map(i=>{
+    const on=padListen&&padListen.player===i&&padListen.action===a;
+    return `<td><button class="binding-button pad-bind${on?' listening':''}" data-player="${i}" data-action="${a}">${on?'PULSA UN BOTÓN…':padLabel(i,a)}</button></td>`;}).join('')}</tr>`).join('');
+  box.querySelector('.pad-status').textContent=pads.length?`Conectados: ${pads.length} mando${pads.length>1?'s':''}. El primero es J1 y el segundo J2.`:'No hay ningún mando conectado: conéctalo y pulsa un botón.';
+  box.querySelectorAll('.pad-bind').forEach(btn=>btn.onclick=()=>{
+    const same=padListen&&padListen.player===+btn.dataset.player&&padListen.action===btn.dataset.action;
+    padListen=same?null:{player:+btn.dataset.player,action:btn.dataset.action};renderPadBindings();
+    if(padListen)padToast('Pulsa en el mando el botón para «'+PAD_ACTIONS[padListen.action]+'» (J'+(padListen.player+1)+')');
+  });
+}
+$('bindingTable')?.insertAdjacentHTML('afterend',`<div id="padBindings" class="pad-help"><h3>🎮 MANDO</h3>
+<p class="pad-status"></p>
+<p>Pulsa un botón de la tabla y después el botón del mando que quieras usar. Si ese botón ya hacía otra cosa, se intercambian. Se guarda automáticamente.</p>
+<table class="pad-table"><thead><tr><th>ACCIÓN</th><th>MANDO 1 (J1)</th><th>MANDO 2 (J2)</th></tr></thead><tbody></tbody></table>
+<p>Fijos: stick izquierdo o cruceta para mover y apuntar · stick derecho: ataque dirigido · Start: pausa. En los menús: cruceta, A/✕ para elegir y B/○ para volver.</p>
+<button id="padReset" class="secondary">RESTABLECER BOTONES DEL MANDO</button></div>`);
+$('padReset')?.addEventListener('click',()=>{padMaps=[padCopy(PAD_DEFAULT),padCopy(PAD_DEFAULT)];padListen=null;savePadMaps();renderPadBindings();updatePadHint();padToast('Botones del mando restablecidos');});
+$('helpDialog')?.addEventListener('close',()=>{padListen=null;renderPadBindings();});
+renderPadBindings();updatePadHint();
 document.head.insertAdjacentHTML('beforeend',`<style>
-#padToast{position:fixed;left:50%;top:14px;transform:translate(-50%,-30px);z-index:9999;padding:10px 18px;border-radius:999px;background:#1d1e2dee;border:2px solid #d9fb6b;color:#faf4e8;font:800 14px 'DM Sans',sans-serif;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#padToast{position:fixed;left:50%;top:14px;transform:translate(-50%,-30px);z-index:9999;padding:10px 18px;border-radius:999px;background:#1d1e2dee;border:2px solid #d9fb6b;color:#faf4e8;font:800 14px 'DM Sans',sans-serif;opacity:0;pointer-events:none}
 #padToast.show{animation:padToast 2.6s ease forwards}
 @keyframes padToast{0%{opacity:0;transform:translate(-50%,-30px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-30px)}}
 body.pad-nav :focus{outline:3px solid #d9fb6b!important;outline-offset:3px;box-shadow:0 0 0 6px #d9fb6b33!important}
-.pad-help{margin-top:14px;padding:12px 14px;border-left:4px solid #d9fb6b;background:#24213d;font-size:13px;line-height:1.6}
+.pad-help{margin-top:18px;padding:12px 14px;border-left:4px solid #d9fb6b;background:#24213d;font-size:13px;line-height:1.6}
+.pad-help h3{margin:0 0 6px;font-size:16px;letter-spacing:1px}.pad-help .pad-status{color:#d9fb6b;font-weight:700}
+.pad-table{width:100%;border-collapse:collapse;margin:8px 0}.pad-table th{text-align:left;font-size:11px;color:#aaa9b9;padding:4px}.pad-table td{padding:3px 4px}
 </style>`);
 </script>
 </body>
