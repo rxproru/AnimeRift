@@ -4344,9 +4344,7 @@ addForm('Kaneki',{name:'Kakuja ciempiés',cry:'¡KAKUGAN!',aura:'#d61f3d',dur:12
   kit:[
     ({f,t,face,B,boom})=>{f.vx=face*120;f.action=.85;f.cooldown=1.05;
       for(let i=0;i<4;i++)B('kaguneLash',{follow:true,front:115,width:240,height:70,damage:i===3?11:4,delay:.06+i*.17,duration:.22+i*.17,barrage:i<3,finisher:i===3,seed:i*2,rise:[-30,20,-10,0][i],color:'#d61f3d',onConnect:i===3?boom('#d61f3d',170,.22):null});},
-    ({f,face,E,jump,boom})=>{jump(90,780);
-      for(let i=0;i<3;i++)E('kaguneLash',{follow:true,front:25,width:150,height:50,rise:-90-i*15,seed:i*3,duration:.4,color:'#d61f3d'});
-      effect(f,'claw',{follow:true,width:150,height:210,direction:'up',damage:16,delay:.08,onConnect:boom('#d61f3d',150,.18)});},
+    null, // ↑ propio: ver formUp
     null]
 });
 
@@ -4359,7 +4357,7 @@ addForm('Naruto',{name:'Modo Barion',cry:'¡MODO BARION!',aura:'#ff7a1a',dur:11,
   kit:[
     ({f,t,face,E,B,boom,dist,near})=>{f.vx=face*(near&&dist<260?Math.max(0,dist-55)*5:720);f.action=.55;f.cooldown=1.1;
       for(let i=1;i<=3;i++)E('afterImg',{x:f.x-face*i*34,y:f.y-48,width:60,height:100,duration:.12+i*.06,fade:.2*i,color:'#ff7a1a'});
-      B('detroit',{follow:true,front:60,width:150,height:120,damage:24,delay:.12,duration:.45,breakShield:true,color:'#ff9a3d',onConnect:()=>{boom('#ff7a1a',230,.36)();t.vx=face*640;t.vy=-260;}});},
+      B('bigFist',{style:'baryon',follow:true,front:60,width:150,height:120,damage:24,delay:.12,duration:.45,breakShield:true,color:'#ff9a3d',onConnect:()=>{boom('#ff7a1a',230,.36)();t.vx=face*640;t.vy=-260;}});},
     ({f,E,jump,boom})=>{jump(80,820);E('formBurst',{x:f.x,y:f.y-20,width:130,height:130,duration:.4,color:'#ff7a1a'});
       effect(f,'claw',{follow:true,width:140,height:200,direction:'up',damage:16,delay:.06,onConnect:boom('#ff7a1a',150,.18)});},
     ({f,face,E,boom})=>{f.vx=0;f.action=.8;f.cooldown=1.4;
@@ -4442,8 +4440,7 @@ addForm('Tanjiro',{name:'Marca del Cazador',cry:'¡HINOKAMI KAGURA!',aura:'#ff6a
     ({f,t,face,E,B,boom})=>{f.vx=face*380;f.action=1;f.cooldown=1.2;
       E('waterDragon',{follow:true,front:70,width:290,height:130,duration:1,big:true,color:'#ff8a3d'});
       for(let i=0;i<5;i++)B('flameArc',{follow:true,front:65,width:150,height:130,damage:i===4?9:4,delay:.08+i*.17,duration:.25+i*.17,barrage:i<4,finisher:i===4,color:'#ff8a3d',onConnect:i===4?boom('#ffb347',190,.25):()=>{f.vx=0;f.x=t.x-face*70;}});},
-    ({f,E,jump,boom})=>{jump(60,760);E('sunWheel',{follow:true,width:160,height:160,duration:.5,color:'#ff8a3d'});
-      effect(f,'claw',{follow:true,width:150,height:200,direction:'up',damage:17,delay:.08,onConnect:boom('#ffb347',150,.2)});},
+    null, // ↑ propio: ver formUp
     ({f,t,B,boom})=>{f.vx=0;f.action=.6;f.cooldown=1.25;
       B('sunWheel',{follow:true,front:0,width:250,height:250,damage:22,delay:.2,duration:.6,breakShield:true,color:'#ff8a3d',onConnect:()=>{boom('#ffb347',210,.3)();t.vy=-420;}});}
   ]
@@ -4460,8 +4457,7 @@ addForm('Deku',{name:'Full Cowl 100 %',cry:'¡FULL COWL 100 %!',aura:'#5dff7a',d
     ({f,t,face,E,B,boom})=>{f.vx=0;f.action=.9;f.cooldown=1.35;
       E('ofaSpark',{follow:true,width:120,height:150,duration:.5,color:'#7dff8a'});
       B('detroit',{follow:true,front:170,width:320,height:190,damage:25,delay:.45,duration:.8,breakShield:true,color:'#9dffb0',onConnect:()=>{boom('#7dff8a',260,.42)();t.vx=face*760;t.vy=-260;}});},
-    ({f,E,jump,boom})=>{jump(80,780);E('ofaSpark',{follow:true,width:110,height:140,duration:.4,color:'#7dff8a'});
-      effect(f,'claw',{follow:true,width:150,height:210,direction:'up',damage:17,delay:.08,onConnect:boom('#7dff8a',160,.2)});},
+    null, // ↑ propio: ver formUp
     ({f,t,face,E,B,boom})=>{f.vy=-430;f.vx=face*260;f.grounded=false;f.action=.75;f.cooldown=1.3;
       formRecoil(f,.3,()=>{f.vy=1150;f.vx=face*120;});
       E('ofaSpark',{follow:true,width:110,height:140,duration:.6,color:'#7dff8a'});
@@ -4480,8 +4476,7 @@ addForm('Sung Jinwoo',{name:'Monarca de las Sombras',cry:'¡LEVANTAOS!',aura:'#7
     ({f,face,E,B,boom})=>{f.vx=0;f.action=.6;f.cooldown=1.2;
       E('shadowSoldier',{x:f.x+face*35,y:f.y-58,vx:face*320,width:90,height:120,duration:.7,color:'#9b5cff'});
       B('arcSlash',{x:f.x+face*150,y:f.y-50,width:210,height:160,damage:22,delay:.35,duration:.6,color:'#9b5cff',onConnect:boom('#9b5cff',200,.3)});},
-    ({f,t,B,boom,jump,dist,near})=>{formTeleport(f,t,near,dist,55,560);jump(30,560);
-      effect(f,'claw',{follow:true,width:140,height:200,direction:'up',damage:16,delay:.08,onConnect:boom('#9b5cff',150,.2)});},
+    null, // ↑ propio: ver formUp
     ({f,face,E,B,boom})=>{f.vx=0;f.action=.85;f.cooldown=1.3;
       E('shadowSoldier',{x:f.x+face*70,y:f.y-55,width:80,height:100,duration:.9,color:'#9b5cff'});
       for(let i=0;i<4;i++)B('antClaw',{follow:true,front:95,width:170,height:120,damage:i===3?10:4,delay:.12+i*.17,duration:.28+i*.17,barrage:i<3,finisher:i===3,color:'#9b5cff',onConnect:i===3?boom('#9b5cff',190,.26):null});}
@@ -4519,8 +4514,8 @@ addForm('Gon',{name:'Gon adulto',cry:'¡ESTO ES TODO LO QUE TENGO!',aura:'#ffe27
   kit:[
     ({f,t,face,E,B,boom})=>{f.vx=0;f.action=.95;f.cooldown=1.4;
       E('kameOrb',{follow:true,front:40,width:90,height:90,duration:.55,color:'#ffe27a'});
-      B('detroit',{follow:true,front:110,width:240,height:180,damage:24,delay:.55,duration:.85,breakShield:true,color:'#ffe27a',onConnect:()=>{boom('#ffe27a',270,.45)();t.vx=face*800;t.vy=-300;}});},
-    ({f,jump,boom})=>{jump(90,800);effect(f,'claw',{follow:true,width:160,height:220,direction:'up',damage:18,delay:.08,onConnect:boom('#ffe27a',170,.22)});},
+      B('bigFist',{style:'rock',follow:true,front:110,width:240,height:180,damage:24,delay:.55,duration:.85,breakShield:true,color:'#ffe27a',onConnect:()=>{boom('#ffe27a',270,.45)();t.vx=face*800;t.vy=-300;}});},
+    null, // ↑ propio: ver formUp
     ({f,t,B,boom})=>{f.vx=0;f.action=.75;f.cooldown=1.35;
       B('rocks',{follow:true,front:0,width:380,height:110,damage:24,delay:.35,duration:.7,breakShield:true,color:'#d8b27a',onConnect:()=>{boom('#ffe27a',230,.4)();t.vy=-560;}});
       formRecoil(f,.34,()=>{impactBurst(f,f.x,f.y-10,'#ffe27a',320,.5);particles(f.x,f.y-5,'#8a6a4a',24);});}
@@ -4555,7 +4550,7 @@ addForm('Asta',{name:'Forma negra',cry:'¡MODO DIABLO!',aura:'#2a2333',darkAura:
   normal(c){c.E('arcSlash',{follow:true,front:60,width:135,height:135,duration:.2,color:'#2a2333'});},
   kit:[
     ({f,face,E,boom})=>{f.action=.5;f.cooldown=1.15;
-      E('getsuga',{x:f.x+face*60,y:f.y-50,vx:face*760,width:90,height:170,damage:26,duration:1,energyShot:false,cutsMagic:true,delay:.12,color:'#141218',onConnect:boom('#55476a',210,.34)});
+      E('blackSlash',{x:f.x+face*60,y:f.y-50,vx:face*760,width:90,height:170,damage:26,duration:1,energyShot:false,cutsMagic:true,delay:.12,color:'#141218',onConnect:boom('#55476a',210,.34)});
       impactBurst(f,f.x+face*40,f.y-50,'#141218',110,.15);},
     ({f,t,face,E,B,boom,jump,near,dist})=>{jump(face*0+60,700);f.action=.8;f.cooldown=1.3;
       formRecoil(f,.35,()=>{if(near&&dist<380)f.x=t.x-face*50;f.vy=1200;});
@@ -4577,7 +4572,7 @@ addForm('Rimuru',{name:'Señor Demonio',cry:'¡DESPERTAR DEL SEÑOR DEMONIO!',au
     ({f,t,face,E})=>{f.vx=0;f.action=.7;f.cooldown=1.25;const y=f.y-56;
       E('kameOrb',{x:f.x+face*28,y,width:50,height:50,duration:.35,color:'#ffffff'});
       E('cero',{x:f.x+face*350,y,width:660,height:56,segment:[f.x+face*28,y,f.x+face*690,y],damage:27,delay:.35,duration:.65,cancelOnHit:true,color:'#bfe9ff',onConnect:()=>impactBurst(f,t.x,t.y-50,'#ffffff',220,.34)});},
-    ({f,jump,boom})=>{jump(70,860);effect(f,'claw',{follow:true,width:150,height:210,direction:'up',damage:16,delay:.08,onConnect:boom('#ffd36e',160,.2)});},
+    null, // ↑ propio: ver formUp
     ({f,t,face,E,boom,near})=>{f.vx=0;f.action=.6;f.cooldown=1.3;const x=near?t.x:f.x+face*220;
       E('lightning',{x,y:f.y-160,width:70,height:320,duration:.5,delay:.3,color:'#2a2340'});
       E('transformBolt',{x,y:f.y-100,width:90,height:200,damage:24,delay:.35,duration:.6,energyShot:true,color:'#6a5aff',onConnect:()=>{boom('#6a5aff',220,.36)();t.stun=Math.max(t.stun,.5);}});}
@@ -4594,8 +4589,7 @@ addForm('Madara',{name:'Jinchūriki del Diez Colas',cry:'¡SABIO DE LOS SEIS CAM
   kit:[
     ({f,t,face,E,boom})=>{f.action=.6;f.cooldown=1.2;
       for(let i=0;i<3;i++)E('gudoOrb',{x:f.x+face*40,y:f.y-70+i*18,vx:face*(620+i*60),width:44,height:44,damage:i===2?11:8,delay:.1+i*.17,duration:1.2,energyShot:false,barrage:i<2,finisher:i===2,color:'#0b0a10',onConnect:boom('#b9a3ff',120+i*30,.12+i*.05)});},
-    ({f,E,jump,boom})=>{jump(60,840);for(let i=0;i<3;i++)E('gudoOrb',{follow:true,front:(i-1)*30,width:36,height:36,duration:.5,color:'#0b0a10'});
-      effect(f,'claw',{follow:true,width:150,height:210,direction:'up',damage:16,delay:.08,onConnect:boom('#e8e0ff',150,.2)});},
+    null, // ↑ propio: ver formUp
     ({f,t,face,E,boom,near})=>{f.vx=0;f.action=.6;f.cooldown=1.5;const x=near?t.x:f.x+face*260,y=Math.min(f.y,near?t.y:f.y)-60;
       E('meteor',{x,y,width:220,height:220,fall:.7,duration:.95,face,color:'#5a4638'});
       E('recoil',{x,y,width:220,height:220,damage:26,delay:.7,duration:.95,breakShield:true,energyShot:false,onConnect:()=>{boom('#ffb347',280,.5)();t.vy=-500;}});
@@ -4633,11 +4627,11 @@ addForm('Milim',{name:'Dragonoid',cry:'¡DESTROYER!',aura:'#ff5fa2',dur:11,
   kit:[
     ({f,face,E,boom})=>{f.vx=0;f.action=.9;f.cooldown=1.25;
       E('kameOrb',{follow:true,front:30,width:84,height:84,duration:.48,color:'#ff5fa2'});
-      effect(f,'beam',{x:f.x+face*35,width:780,height:96,damage:26,delay:.45,duration:1,cancelOnHit:true,color:'#ff5fa2',onConnect:boom('#ff5fa2',250,.4)});},
-    ({f,jump,boom})=>{jump(70,880);effect(f,'claw',{follow:true,width:150,height:210,direction:'up',damage:17,delay:.08,onConnect:boom('#ff5fa2',160,.2)});},
+      E('dragoNova',{x:f.x+face*70,y:f.y-60,vx:face*560,width:120,height:120,damage:26,delay:.45,duration:1.5,energyShot:true,cancelOnHit:true,color:'#ff5fa2',onConnect:boom('#ff5fa2',260,.42)});},
+    null, // ↑ propio: ver formUp
     ({f,t,face,E,B,boom})=>{f.vx=face*420;f.action=.7;f.cooldown=1.3;
       E('kameOrb',{follow:true,front:45,width:60,height:60,duration:.3,color:'#ff5fa2'});
-      B('detroit',{follow:true,front:70,width:180,height:140,damage:26,delay:.25,duration:.6,breakShield:true,color:'#ff8ac0',onConnect:()=>{boom('#ff5fa2',250,.42)();t.vx=face*720;t.vy=-300;}});}
+      B('bigFist',{style:'drago',follow:true,front:70,width:180,height:140,damage:26,delay:.25,duration:.6,breakShield:true,color:'#ff8ac0',onConnect:()=>{boom('#ff5fa2',250,.42)();t.vx=face*720;t.vy=-300;}});}
   ]
 });
 
@@ -4647,15 +4641,107 @@ addForm('Muzan',{name:'Forma definitiva',cry:'¡NO SOY UN SIMPLE DEMONIO!',aura:
   names:['Látigos de carne','Salto del rey demonio','Bocas devoradoras'],
   back(d){formLashes(d,6,'#c0435c','#4a1220');},
   front(d){formEye(d,'#ff3b5c');},
-  normal(c,dir){c.E('kaguneLash',{follow:true,front:90,width:180,height:40,duration:.22,seed:Math.random()*9,rise:dir==='up'?-70:dir==='down'?25:0,color:'#a94156'});},
+  normal(c,dir){c.E('kaguneLash',{follow:true,front:90,width:180,height:40,duration:.22,seed:Math.random()*9,rise:dir==='up'?-70:dir==='down'?25:0,thorn:true,color:'#a94156'});},
   kit:[
     ({f,t,face,B,boom})=>{f.vx=0;f.action=.95;f.cooldown=1.15;
-      for(let i=0;i<5;i++)B('kaguneLash',{follow:true,front:130,width:270,height:70,damage:i===4?8:4,delay:.06+i*.17,duration:.22+i*.17,barrage:i<4,finisher:i===4,seed:i*2,rise:[-40,20,-10,30,0][i],color:'#a94156',onConnect:i===4?boom('#a94156',180,.24):null});},
-    ({f,face,E,jump,boom})=>{jump(90,800);
-      for(let i=0;i<3;i++)E('kaguneLash',{follow:true,front:25,width:150,height:50,rise:-90-i*15,seed:i*3,duration:.4,color:'#a94156'});
-      effect(f,'claw',{follow:true,width:150,height:210,direction:'up',damage:16,delay:.08,onConnect:boom('#a94156',150,.18)});},
+      for(let i=0;i<5;i++)B('kaguneLash',{follow:true,front:130,width:270,height:70,damage:i===4?8:4,delay:.06+i*.17,duration:.22+i*.17,barrage:i<4,finisher:i===4,seed:i*2,rise:[-40,20,-10,30,0][i],thorn:true,color:'#a94156',onConnect:i===4?boom('#a94156',180,.24):null});},
+    null, // ↑ propio: ver formUp
     ({f,t,B,boom})=>{f.vx=0;f.action=.7;f.cooldown=1.35;
       B('maw',{follow:true,front:0,width:260,height:200,damage:22,delay:.3,duration:.65,breakShield:true,color:'#7a1d34',onConnect:()=>{boom('#a94156',210,.32)();f.hp=Math.min(100,f.hp+8);say(f,'+8','#ff8aa0');}});}
+  ]
+});
+</script>
+<script>
+// ── Formas: técnicas con dibujo propio de cada personaje ──
+Object.assign(formArts,{
+  windSpiral(e,p,r){const h=e.height,k=Math.min(1,e.age/.2);ctx.save();ctx.globalAlpha*=1-Math.max(0,p-.6)*2.5;ctx.strokeStyle=e.color;ctx.shadowColor=e.color;ctx.shadowBlur=14;ctx.lineWidth=4;
+    for(let i=0;i<6;i++){const y=h*.4-i*h*.16*k,w=(18+i*7)*(1+p*.3);ctx.beginPath();ctx.ellipse(Math.sin(e.age*20+i)*6,y,w,7,0,e.age*12+i,e.age*12+i+4.2);ctx.stroke();}ctx.restore();},
+  shadowPillar(e,p,r){const h=e.height,w=e.width*.35,k=Math.min(1,e.age/.2),base=h*.5,top=base-h*k;ctx.save();ctx.globalAlpha*=1-Math.max(0,p-.7)*3.3;ctx.shadowColor=e.color;ctx.shadowBlur=18;
+    ctx.fillStyle='#0b0814';ctx.fillRect(-w,top,2*w,base-top);ctx.fillStyle=e.color;ctx.fillRect(-w,top,3,base-top);ctx.fillRect(w-3,top,3,base-top);
+    for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*w*.5-6,top+10);ctx.lineTo(i*w*.5,top-26*k-(i%2?0:14));ctx.lineTo(i*w*.5+6,top+10);ctx.fill();}ctx.restore();},
+  nenFist(e,p,r){const k=Math.min(1,e.age/.15),y=e.height*.35-k*e.height*.6;ctx.save();ctx.globalAlpha*=1-Math.max(0,p-.7)*3.3;ctx.shadowColor=e.color;ctx.shadowBlur=24;
+    ctx.fillStyle=e.color;ctx.globalAlpha*=.35;ctx.beginPath();ctx.ellipse(0,y,46,62,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha/=.35;
+    ctx.fillStyle='#ffe9a8';ctx.fillRect(-22,y-26,44,40);ctx.fillStyle='#e0b850';for(let i=0;i<4;i++)ctx.fillRect(-22+i*11,y-36,10,12);ctx.fillRect(-14,y+14,28,30);ctx.restore();},
+  waterBlade(e,p,r){ctx.save();ctx.rotate(Math.atan2(e.vy||0,e.vx||1));ctx.shadowColor='#5fb4ff';ctx.shadowBlur=14;ctx.lineCap='round';
+    ctx.strokeStyle='#e6f6ff';ctx.lineWidth=6;ctx.beginPath();ctx.arc(-r*.4,0,r*.7,-1.1,1.1);ctx.stroke();ctx.strokeStyle='#5fb4ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(-r*.55,0,r*.7,-1,1);ctx.stroke();ctx.restore();},
+  susanooArm(e,p,r){const a=.4-Math.min(1,e.age/.3)*2.3;ctx.save();ctx.scale(e.face||1,1);ctx.globalAlpha*=.8*(1-Math.max(0,p-.7)*3.3);ctx.shadowColor=e.color;ctx.shadowBlur=22;
+    ctx.translate(-30,e.height*.25);ctx.fillStyle=e.color;ctx.globalAlpha*=.55;ctx.beginPath();ctx.ellipse(0,0,34,40,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha/=.55;
+    ctx.rotate(a);ctx.fillStyle=e.color;ctx.fillRect(0,-12,72,24);ctx.fillStyle='#c9c0ff';ctx.fillRect(62,-16,18,32);ctx.fillStyle='#e8e4ff';ctx.fillRect(74,-5,e.height*.7,10);ctx.fillStyle='#ffffff';ctx.fillRect(74,-2,e.height*.7,3);ctx.restore();},
+  dragonSpiral(e,p,r){const h=e.height,top=h*.45-Math.min(1,e.age/.25)*h;ctx.save();ctx.globalAlpha*=1-Math.max(0,p-.6)*2.5;ctx.shadowColor=e.color;ctx.shadowBlur=18;ctx.lineCap='round';
+    for(const [w,c] of [[12,e.color],[4,'#ffe0ef']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();for(let y=h*.45;y>=top;y-=6)ctx.lineTo(Math.sin(y*.06+e.age*18)*26,y);ctx.stroke();}
+    ctx.fillStyle=e.color;ctx.beginPath();ctx.moveTo(-16,top+6);ctx.lineTo(0,top-24);ctx.lineTo(16,top+6);ctx.fill();ctx.fillStyle='#ffcf5a';ctx.fillRect(-11,top-18,4,11);ctx.fillRect(7,top-18,4,11);ctx.restore();},
+  fleshThorns(e,p,r){const k=Math.min(1,e.age/.14);ctx.save();ctx.globalAlpha*=1-Math.max(0,p-.6)*2.5;ctx.shadowColor=e.color;ctx.shadowBlur=10;ctx.lineCap='round';
+    for(let i=0;i<11;i++){const a=-Math.PI*(.08+i*.084),L=e.height*.55*(.6+((i*7)%5)/10)*k;for(const [w,c] of [[7,'#4a1220'],[3,e.color]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(0,10);ctx.lineTo(Math.cos(a)*L,10+Math.sin(a)*L);ctx.stroke();}}ctx.restore();},
+  bigFist(e,p,r){const s=e.style,col=e.color,k=Math.min(1,e.age/.12);ctx.save();ctx.scale(e.face||1,1);ctx.translate(-r*.3+k*r*.3,0);ctx.globalAlpha*=1-Math.max(0,p-.7)*3.3;ctx.shadowColor=col;ctx.shadowBlur=26;
+    ctx.fillStyle=col;ctx.globalAlpha*=.4;ctx.beginPath();ctx.ellipse(0,0,r*.75,e.height*.42,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha/=.4;
+    ctx.fillStyle=s==='rock'?'#ffe9a8':s==='drago'?'#ffd0e4':'#ffd9a8';ctx.fillRect(-44,-14,40,28);ctx.fillRect(-8,-26,44,52);ctx.fillStyle=col;for(let i=0;i<4;i++)ctx.fillRect(32,-26+i*13,12,12);
+    if(s==='baryon'){ctx.fillStyle='#ffb347';for(let i=0;i<6;i++){const a=e.age*9+i*1.05;ctx.beginPath();ctx.arc(Math.cos(a)*r*.6,Math.sin(a)*e.height*.36,6,0,Math.PI*2);ctx.fill();}}
+    else if(s==='rock'){ctx.strokeStyle='#fff6c4';ctx.lineWidth=3;for(let i=0;i<10;i++){const a=i*.63;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.45,Math.sin(a)*r*.45);ctx.lineTo(Math.cos(a)*r*(.7+p*.3),Math.sin(a)*r*(.7+p*.3));ctx.stroke();}}
+    else{ctx.fillStyle='#7a1d45';for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-40+i*12,-14);ctx.lineTo(-34+i*12,-28);ctx.lineTo(-28+i*12,-14);ctx.fill();}}
+    ctx.restore();},
+  dragoNova(e,p,r){ctx.save();ctx.shadowColor=e.color;ctx.shadowBlur=30;ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(0,0,r*.6,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ffffff';ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5+e.age*6,rr=i%2?r*.18:r*.42;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}ctx.fill();
+    ctx.strokeStyle='#ffcf5a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,r*.78,e.age*8,e.age*8+4);ctx.stroke();ctx.restore();},
+  blackSlash(e,p,r){const h=e.height*.5;ctx.save();ctx.scale(e.face||1,1);ctx.shadowColor='#55476a';ctx.shadowBlur=18;ctx.fillStyle='#0b0a10';ctx.beginPath();ctx.moveTo(-10,-h);
+    for(let i=0;i<=8;i++){const y=-h+i*h/4;ctx.lineTo(18+(i%2?12:0)+Math.cos(y/h*1.5)*14,y);}ctx.lineTo(-10,h);ctx.quadraticCurveTo(12,0,-10,-h);ctx.fill();ctx.strokeStyle='#e8e4f0';ctx.lineWidth=2;ctx.stroke();ctx.restore();},
+  greatCleave(e,p,r){const R=r*.85,s=(e.seed||0)%2?-1:1;ctx.save();ctx.scale(e.face||1,1);ctx.globalAlpha*=1-p*.8;ctx.rotate(s*.25);ctx.lineCap='round';
+    for(const [w,c] of [[22,'#20232c'],[10,e.color],[3,'#ffffff']]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.arc(-R*.35,0,R,-1.1,1.1);ctx.stroke();}ctx.restore();},
+  beastClaw(e,p,r){const h=e.height*.5,k=Math.min(1,e.age/.15);ctx.save();ctx.scale(e.face||1,1);ctx.globalAlpha*=1-Math.max(0,p-.6)*2.5;ctx.shadowColor=e.color;ctx.shadowBlur=16;ctx.lineCap='round';
+    for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*16-20,h*.6);ctx.lineTo(i*16-20+40*k,h*.6-h*1.5*k);ctx.strokeStyle=e.color;ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.stroke();}ctx.restore();},
+  crossBolt(e,p,r){ctx.save();ctx.scale(e.face||1,1);ctx.fillStyle='#5a4030';ctx.fillRect(-r,-2,r*1.7,4);ctx.fillStyle='#c8ccd6';ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(r*.6,-6);ctx.lineTo(r*.6,6);ctx.fill();ctx.fillStyle='#b23a3a';ctx.fillRect(-r,-5,8,10);ctx.restore();},
+  illusionShards(e,p,r){ctx.save();ctx.globalAlpha*=1-p;ctx.strokeStyle=e.color;ctx.fillStyle=e.color+'55';
+    for(let i=0;i<9;i++){const a=i*.7,d=p*80;ctx.save();ctx.translate(Math.cos(a)*d,Math.sin(a)*d-20);ctx.rotate(a+p*4);ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,6);ctx.lineTo(-6,4);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}ctx.restore();}
+});
+// Muzan: sus látigos llevan espinas
+const _formKagune=formArts.kaguneLash;
+formArts.kaguneLash=(e,p,r)=>{_formKagune(e,p,r);if(!e.thorn)return;const L=e.width/2,k=Math.min(1,e.age/.08);ctx.save();ctx.scale(e.face||1,1);ctx.fillStyle='#ffd0da';
+  for(let i=1;i<8;i++){const q=i/8*k,x=-L+2*L*q,y=(e.rise||0)*q;ctx.beginPath();ctx.moveTo(x-3,y);ctx.lineTo(x,y+(i%2?-11:11));ctx.lineTo(x+3,y);ctx.fill();}ctx.restore();};
+
+// Especial ↑ propio de cada forma (Goku, Naruto, Luffy, Ichigo, Eren y Asta ya tenían el suyo)
+const formUp={
+  'Kaneki':['Tentáculos ascendentes',({f,B,jump,boom})=>{jump(90,780);
+    for(let i=0;i<3;i++)B('kaguneLash',{follow:true,front:20+i*15,width:170,height:210,rise:-110-i*14,seed:i*3,direction:'up',damage:i===2?9:6,delay:.06+i*.17,duration:.25+i*.17,barrage:i<2,finisher:i===2,color:'#d61f3d',onConnect:i===2?boom('#d61f3d',160,.2):null});}],
+  'Tanjiro':['Cielo azul despejado',({f,B,jump,boom})=>{jump(60,760);
+    B('sunWheel',{follow:true,front:10,width:170,height:210,direction:'up',damage:17,delay:.08,duration:.5,color:'#ff8a3d',onConnect:boom('#ffb347',150,.2)});}],
+  'Deku':['St. Louis Smash',({f,B,jump,boom})=>{jump(60,820);
+    B('windSpiral',{follow:true,front:15,width:150,height:230,direction:'up',damage:17,delay:.08,duration:.5,color:'#9dffb0',onConnect:boom('#7dff8a',160,.2)});}],
+  'Sung Jinwoo':['Paso de sombra',({f,t,E,boom,jump,dist,near})=>{const x=near&&dist<560?t.x:f.x+f.face*160,y=(near?t.y:f.y)-90;
+    E('shadowPillar',{x,y,width:100,height:200,damage:17,delay:.18,duration:.6,direction:'up',energyShot:false,color:'#7a3cff',onConnect:()=>{boom('#9b5cff',170,.22)();t.vy=-620;}});
+    formTeleport(f,t,near,dist,70,560);jump(20,380);}],
+  'Gon':['Gancho de Nen',({f,B,jump,boom})=>{jump(70,780);
+    B('nenFist',{follow:true,front:25,width:140,height:230,direction:'up',damage:18,delay:.08,duration:.5,color:'#ffe27a',onConnect:boom('#ffe27a',180,.26)});}],
+  'Rimuru':['Cuchillas de agua',({f,face,E,jump,boom})=>{jump(60,760);
+    for(let i=0;i<3;i++){const a=.5+i*.4;E('waterBlade',{x:f.x+face*20,y:f.y-70,vx:face*Math.cos(a)*720,vy:-Math.sin(a)*720,width:80,height:80,damage:11,delay:.05+i*.1,duration:.85,energyShot:false,color:'#5fb4ff',onConnect:boom('#5fb4ff',120,.12)});}}],
+  'Madara':['Susano\'o: tajo ascendente',({f,B,jump,boom})=>{jump(40,700);
+    B('susanooArm',{follow:true,front:40,width:220,height:240,direction:'up',damage:18,delay:.15,duration:.55,color:'#8a7cff',onConnect:boom('#8a7cff',180,.25)});}],
+  'Aizen':['Kyōka Suigetsu: ilusión',({f,t,E,B,boom,dist,near})=>{E('illusionShards',{x:f.x,y:f.y-50,width:100,height:120,duration:.5,color:'#d6c8ff'});
+    if(near&&dist<540){const s=Math.sign(t.x-f.x)||f.face;f.x=t.x+s*55;f.face=-s;f.y=t.y-150;f.vy=380;f.grounded=false;}else{f.vy=-620;f.grounded=false;}
+    f.recovery=true;f.invincible=Math.max(f.invincible,.25);
+    B('arcSlash',{follow:true,front:40,width:170,height:230,damage:18,delay:.16,duration:.45,color:'#b07cff',onConnect:boom('#b07cff',170,.22)});}],
+  'Milim':['Vuelo del dragón',({f,B,jump,boom})=>{jump(70,880);
+    B('dragonSpiral',{follow:true,front:10,width:140,height:240,direction:'up',damage:17,delay:.06,duration:.5,color:'#ff5fa2',onConnect:boom('#ff5fa2',160,.2)});}],
+  'Muzan':['Espinas del rey demonio',({f,B,jump,boom})=>{jump(60,720);
+    B('fleshThorns',{follow:true,front:0,width:240,height:220,direction:'up',damage:17,delay:.1,duration:.5,color:'#a94156',onConnect:boom('#a94156',160,.2)});}]
+};
+Object.entries(formUp).forEach(([n,[name,fn]])=>{const T=transforms[n];T.names=[...T.names];T.names[1]=name;T.kit[1]=fn;});
+
+// ── GUTS · Berserk: la armadura del berserker ──
+addForm('Guts',{name:'Armadura del berserker',cry:'¡GRAAAAAH!',aura:'#3a0a14',darkAura:true,dur:11,
+  desc:'la armadura le quita el dolor y los límites: no retrocede y pega como una bestia, pero le va hiriendo (no baja de 15 de vida).',
+  model:['#1a1c24','#20232c','#4a5060','armor',13],speed:1.18,power:1.35,guard:.7,reach:35,armor:true,
+  names:['Matadragones: tajo bestial','Salto de la bestia','Ballesta de repetición'],
+  tick(f,dt){f.hp=Math.max(15,Math.min(f.hp,f.hp-dt*.8));},
+  back(d){const t=game.time,pts=[[-10,-52],[10,-52],[14+Math.sin(t*6)*3,-4],[4,-10],[-6,-2],[-22+Math.sin(t*5)*4,-6]];ctx.save();ctx.fillStyle='#120f16';ctx.strokeStyle='#3a0a14';ctx.lineWidth=2;ctx.beginPath();pts.forEach(([x,y],i)=>{const [a,b]=d.P(x,y);i?ctx.lineTo(a,b):ctx.moveTo(a,b);});ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();},
+  front(d){d.rect(-8,-54,18,18,'#2a2f3a');d.rect(8,-44,7,7,'#2a2f3a');d.rect(9,-38,6,2,'#d8d2c4');d.rect(-6,-58,3,5,'#2a2f3a');d.rect(5,-58,3,5,'#2a2f3a');
+    d.glow('#ff2e3d',10,()=>{d.rect(-3,-46,4,2,'#ff2e3d');d.rect(4,-46,4,2,'#ff2e3d');});},
+  normal(c){c.E('greatCleave',{follow:true,front:70,width:160,height:140,duration:.22,seed:Math.random()*4|0,color:'#8a8f9c'});},
+  kit:[
+    ({f,t,face,B,boom})=>{f.vx=face*200;f.action=.85;f.cooldown=1.25;
+      for(let i=0;i<3;i++)B('greatCleave',{follow:true,front:95,width:240,height:180,damage:i===2?12:6,delay:.1+i*.22,duration:.32+i*.22,barrage:i<2,finisher:i===2,seed:i,color:'#c8ccd6',onConnect:i===2?()=>{boom('#e0344a',230,.4)();t.vx=face*700;t.vy=-280;}:null});},
+    ({f,B,jump,boom})=>{jump(80,800);
+      B('beastClaw',{follow:true,front:20,width:160,height:230,direction:'up',damage:18,delay:.08,duration:.45,color:'#e0344a',onConnect:boom('#e0344a',170,.24)});},
+    ({f,face,E,boom})=>{f.vx=0;f.action=.85;f.cooldown=1.3;
+      for(let i=0;i<5;i++)E('crossBolt',{x:f.x+face*50,y:f.y-58+(i%2)*8,vx:face*950,width:60,height:22,damage:i===4?8:4,delay:.08+i*.15,duration:.9+i*.15,energyShot:false,barrage:i<4,finisher:i===4,color:'#c8a060',onConnect:i===4?boom('#e0344a',150,.18):null});}
   ]
 });
 </script>
