@@ -812,6 +812,7 @@ function drawIdentityLinks(){
 
 function drawIdentityArt(e,p,r){
   if(!e.identity)return false;
+  if(typeof drawCanonArt==='function'&&drawCanonArt(e,p,r))return true;
   if(e.art==='shockRing'){const k=Math.min(1,p*1.4),rr=r*(.3+k*.9);ctx.save();ctx.globalAlpha*=1-k*.8;ctx.lineWidth=7*(1-k)+2;ctx.strokeStyle=e.color;ctx.beginPath();ctx.arc(0,0,rr,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,rr*.7,0,Math.PI*2);ctx.stroke();for(let i=0;i<10;i++){const a=i*Math.PI/5+e.x;ctx.beginPath();ctx.moveTo(Math.cos(a)*rr*.85,Math.sin(a)*rr*.85);ctx.lineTo(Math.cos(a)*rr*1.3,Math.sin(a)*rr*1.3);ctx.stroke();}ctx.restore();return true;}
   const owner=game.fighters[e.owner],name=characters[owner.id].name;
   if(e.segment){const [ax,ay,bx,by]=e.segment;ctx.save();const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy);ctx.translate(ax-e.x,ay-e.y);ctx.rotate(Math.atan2(dy,dx));ctx.strokeStyle=e.color;ctx.lineWidth=12*(1-p)+3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(length,0);ctx.stroke();
@@ -2205,6 +2206,7 @@ function drawExtraEffect(e,p,r){
 }
 
 function castSpecial(f, direction) {
+  if(typeof canonCast==='function'&&canonCast(f,direction))return;
   if(f.id>=18){castExpanded(f,direction);return;}
   if(f.id>=14){castExtraSpecial(f,direction);return;}
   const t=game.fighters[1-f.index], face=f.face;
@@ -2572,7 +2574,8 @@ function update(dt) {
       if(projectile.boomerang)projectile.struck=true;else projectile.life = 0;
     }
     if (projectile.life <= 0 && ['gravity', 'shuriken', 'fireArrow'].includes(projectile.type)) {
-      effect(game.fighters[projectile.owner], projectile.type === 'gravity' ? 'voidBurst' : projectile.type === 'fireArrow' ? 'flameRing' : 'chakraBurst', { x: projectile.x, y: projectile.y, width: 170, height: 170, damage: 9, direction: 'up', delay: .17, duration: .55 });
+      effect(game.fighters[projectile.owner], projectile.type === 'gravity' ? 'voidBurst' : projectile.type === 'fireArrow' ? 'flameRing' : 'chakraBurst', { x: projectile.x, y: projectile.y, width: 170, height: 170, damage: 9, direction: 'up', delay: .17, duration: .55, ...(projectile.rasenshuriken?{width:230,height:210,damage:4,pulse:.16,duration:.95,barrage:true}:{}) });
+      if(projectile.rasenshuriken)impactBurst(game.fighters[projectile.owner],projectile.x,projectile.y,'#bfe6ff',230,.25);
     }
   }
   game.projectiles = game.projectiles.filter(p => p.life > 0 && p.x > -100 && p.x < 1300);
@@ -3188,7 +3191,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 </script><script>
 'use strict';
 // El anfitrión es el único que simula el combate. El invitado manda sus botones y dibuja lo que recibe.
-const NET_VERSION = 'rift-online-3';
+const NET_VERSION = 'rift-online-4';
 const NET_PREFIX = 'anime-rift-v2-';
 // SERVIDOR DE RETRANSMISIÓN (TURN), opcional. Sin él, algunas redes (sobre todo datos móviles)
 // no consiguen conectar. Cómo conseguir uno gratis: ver ONLINE.md. Formato:
@@ -3863,6 +3866,159 @@ let updatePad=()=>{};
   $('battle').addEventListener('contextmenu', event => { if (isTouch()) event.preventDefault(); });
   sizePad();
 })();
+</script>
+<script>
+'use strict';
+// Kits canónicos: especiales nuevos, fieles a cada serie. canonCast devuelve false para las direcciones
+// que mantienen el movimiento original del luchador.
+const canonKits={};
+function canonCast(f,direction){
+  const kit=canonKits[characters[f.id].name];
+  if(!kit)return false;
+  const k=direction==='up'?1:direction==='down'?2:0;
+  const t=game.fighters[1-f.index],face=f.face,floor=game.platforms[0];
+  const E=(art,o={})=>identityEffect(f,art,o);
+  const B=(art,o={})=>E(art,{x:f.x+face*60,y:f.y-48,width:100,height:95,damage:16,delay:.12,duration:.4,energyShot:false,...o});
+  const boom=(color,size,shake)=>()=>impactBurst(f,t.x,t.y-50,color,size,shake);
+  const jump=(vx=80,vy=680)=>{f.vx=face*vx;f.vy=-vy;f.grounded=false;f.recovery=true;f.jumps=Math.max(1,f.jumps);};
+  const ctx={f,t,face,floor,E,B,boom,jump,dist:Math.abs(t.x-f.x),near:t.lives>0&&onStage(t)};
+  if(!kit[k])return false;
+  f.cooldown=.85;f.action=.35;f.pose='special';
+  kit[k](ctx);
+  return true;
+}
+function canonText(name,special,tips){const c=characters.find(c=>c.name===name);c.special=special;c.tips=tips;}
+
+// ── GOKU · Dragon Ball ──
+canonKits['Goku']=[
+  ({f,face,E,boom})=>{ // Kamehameha: carga en las manos y onda azul
+    f.vx=0;f.action=.9;f.cooldown=1.05;
+    E('kameOrb',{follow:true,front:30,width:60,height:60,duration:.5,color:'#7fd8ff'});
+    effect(f,'beam',{x:f.x+face*35,width:660,height:60,damage:26,delay:.5,duration:.95,cancelOnHit:true,onConnect:boom('#7fd8ff',190,.3)});
+  },
+  ({f,t,face,E,B,boom,jump,dist,near})=>{ // Teletransportación: dos dedos en la frente y aparece a su espalda
+    particles(f.x,f.y-50,'#ffe9a8',12);E('shockRing',{x:f.x,y:f.y-50,width:90,height:90,duration:.25,color:'#ffe9a8'});
+    if(near&&dist<480){f.x=t.x-(Math.sign(t.x-f.x)||1)*-70;f.face=Math.sign(t.x-f.x)||1;f.y=t.y;f.vy=-200;f.grounded=false;
+      B('stars',{x:f.x+f.face*55,face:f.face,damage:15,delay:.14,width:110,onConnect:boom('#ffe9a8',130,.15)});}
+    else{f.y-=150;jump(60,300);}
+    particles(f.x,f.y-50,'#ffe9a8',12);f.invincible=.2;
+  },
+  null // ↓ Ultra Instinto: se mantiene la esquiva perfecta con respuesta
+];
+// ── NARUTO · Naruto Shippuden ──
+canonKits['Naruto']=[
+  ({f,t,face,E,B,boom})=>{ // Rasengan: carga corta y embestida
+    f.vx=face*460;f.action=.7;f.cooldown=1;
+    for(let i=0;i<4;i++)B('rasengan',{follow:true,front:55,width:95,height:95,damage:i===3?12:3,delay:.1+i*.16,duration:.27+i*.16,barrage:i<3,finisher:i===3,color:'#7fc8ff',
+      onConnect:i<3?()=>{f.vx=0;f.x=t.x-face*75;}:()=>{boom('#7fc8ff',170,.25)();t.vx=face*520;t.vy=-260;}});
+  },
+  ({f,face,jump,boom})=>{ // Uzumaki Rendan: un clon te lanza y patea hacia arriba
+    jump(70,760);
+    effect(f,'clone',{x:f.x-face*30,y:f.y-40,vx:0,face,width:70,height:95,damage:0,duration:.45});
+    identityEffect(f,'smoke',{x:f.x-face*30,y:f.y-30,width:70,height:70,duration:.45,color:'#e9e4d8'});
+    effect(f,'claw',{follow:true,width:130,height:190,direction:'up',damage:15,delay:.08,onConnect:boom('#ff9b3d',130,.15)});
+  },
+  ({f,face})=>{ // Rasenshuriken: frena y estalla en una tormenta de cuchillas
+    f.action=.45;f.cooldown=1.2;
+    projectile(f,'shuriken',{vx:face*600,radius:32,damage:8,life:.9,decelerate:true,rasenshuriken:true});
+  }
+];
+// ── LUFFY · One Piece ──
+canonKits['Luffy']=[
+  ({f,face,B,boom})=>{ // Gomu Gomu no Gatling
+    f.vx=0;f.action=1;f.cooldown=1.15;
+    for(let i=0;i<6;i++)B('gomuFist',{follow:true,front:110,width:200,height:100,damage:i===5?11:3,delay:.08+i*.16,duration:.23+i*.16,barrage:i<5,finisher:i===5,seed:i,color:'#ffd3a6',onConnect:i===5?boom('#ff5f57',150,.2):null});
+  },
+  ({f,face,jump,B,boom})=>{ // Gomu Gomu no Rocket: se estira y sale disparado
+    jump(120,840);
+    B('gomuFist',{follow:true,front:10,width:70,height:200,direction:'up',damage:14,delay:.05,rocket:true,color:'#ffd3a6',onConnect:boom('#ff5f57',130,.15)});
+  },
+  ({f,t,face,E,B,boom})=>{ // Gear Third: Gomu Gomu no Elephant Gun
+    f.vx=0;f.action=.9;f.cooldown=1.35;
+    E('steam',{follow:true,width:90,height:110,duration:.45,color:'#f2f2f2'});
+    B('gomuFist',{follow:true,front:130,width:230,height:150,damage:25,delay:.45,duration:.8,giant:true,breakShield:true,color:'#ffd3a6',onConnect:()=>{boom('#ff5f57',220,.35)();t.vx=face*620;t.vy=-300;}});
+  }
+];
+// ── ICHIGO · Bleach ──
+canonKits['Ichigo']=[
+  ({f,face,E,boom})=>{ // Getsuga Tenshō: media luna negra de reiatsu
+    f.action=.4;f.cooldown=.95;
+    E('getsuga',{x:f.x+face*60,y:f.y-50,vx:face*640,width:70,height:130,damage:18,duration:1.1,energyShot:true,delay:.08,color:'#ff3b5c',onConnect:boom('#ff3b5c',160,.2)});
+    impactBurst(f,f.x+face*40,f.y-50,'#1a1020',90,.1);
+  },
+  ({f,t,face,E,B,boom,jump})=>{ // Shunpo: paso instantáneo y corte
+    const x0=f.x;f.x+=face*170;f.y-=40;jump(20,520);f.invincible=.2;
+    for(let i=1;i<=3;i++)E('afterImg',{x:x0+face*i*42,y:f.y-48+40,width:60,height:100,duration:.12+i*.06,fade:.2*i,color:'#2b2433'});
+    B('slash',{follow:true,width:140,height:160,direction:'up',damage:17,delay:.1,color:'#ff3b5c',onConnect:boom('#ff3b5c',130,.15)});
+  },
+  ({f,t,face,E})=>{ // Máscara hollow: Cero
+    f.vx=0;f.action=.75;f.cooldown=1.3;
+    E('hollowMask',{follow:true,width:60,height:60,duration:.75,color:'#ffffff'});
+    const y=f.y-56;E('kameOrb',{x:f.x+face*28,y,width:44,height:44,duration:.42,color:'#ff2e4d'});
+    E('cero',{x:f.x+face*330,y,width:620,height:56,segment:[f.x+face*28,y,f.x+face*640,y],damage:22,delay:.42,duration:.75,cancelOnHit:true,color:'#ff2e4d',onConnect:()=>impactBurst(f,t.x,t.y-50,'#ff2e4d',180,.28)});
+  }
+];
+// ── TANJIRO · Kimetsu no Yaiba ──
+canonKits['Tanjiro']=[
+  ({f,face,E,B,boom})=>{ // Respiración del agua, décima forma: Dragón cambiante
+    f.vx=face*330;f.action=.85;f.cooldown=1.1;
+    E('waterDragon',{follow:true,front:70,width:260,height:120,duration:.85,big:true,color:'#5fb4ff'});
+    for(let i=0;i<4;i++)B('waterDragon',{follow:true,front:65,width:150,height:120,damage:i===3?11:4,delay:.08+i*.17,duration:.25+i*.17,barrage:i<3,finisher:i===3,seed:i,color:'#5fb4ff',onConnect:i===3?boom('#5fb4ff',170,.2):null});
+  },
+  ({f,face,jump,B,boom,E})=>{ // Hinokami Kagura: Danza
+    jump(70,720);
+    B('sun',{follow:true,width:160,height:180,direction:'up',damage:17,delay:.1,duration:.55,color:'#ff8a3d',onConnect:boom('#ffb347',150,.18)});
+    E('flameArc',{follow:true,width:150,height:150,duration:.55,color:'#ff8a3d'});
+  },
+  ({f,t,face,B,boom})=>{ // Cabezazo de Kamado: su cabeza es durísima
+    f.vx=face*380;f.action=.45;f.cooldown=1.05;
+    B('crack',{follow:true,front:40,width:80,height:70,damage:12,delay:.12,duration:.3,color:'#ffcf6e',onConnect:()=>{boom('#ffcf6e',140,.3)();t.stun=Math.max(t.stun,1);say(t,'¡CRAC!','#ffcf6e');}});
+  }
+];
+// ── DEKU · My Hero Academia ──
+canonKits['Deku']=[
+  ({f,t,face,E,B,boom})=>{ // Detroit Smash al 100%: carga y onda de presión
+    f.vx=0;f.action=.75;f.cooldown=1.2;
+    E('ofaSpark',{follow:true,width:90,height:120,duration:.4,color:'#7dff8a'});
+    B('detroit',{follow:true,front:140,width:250,height:150,damage:22,delay:.38,duration:.65,breakShield:true,color:'#9dffb0',onConnect:()=>{boom('#7dff8a',210,.32)();t.vx=face*650;t.vy=-220;}});
+  },
+  null, // ↑ Látigo negro: se mantiene
+  ({f,face,E})=>{ // Delaware Smash: Air Force, disparo de aire con el dedo
+    f.action=.3;f.cooldown=.8;
+    E('airBullet',{x:f.x+face*50,y:f.y-52,vx:face*820,width:44,height:44,damage:11,duration:.8,energyShot:false,color:'#c8fff0',onConnect:()=>impactBurst(f,game.fighters[1-f.index].x,game.fighters[1-f.index].y-50,'#c8fff0',110,.12)});
+    E('ofaSpark',{follow:true,width:60,height:80,duration:.25,color:'#7dff8a'});
+  }
+];
+
+combatProfiles[5].min=70;combatProfiles[5].max=220;combatProfiles[5].tip='Se acerca para soltar los Smash de One For All.';
+canonText('Goku',['Kamehameha','Teletransportación','Respuesta instintiva'],['Junta la energía en las manos y suelta una onda azul enorme. Si te golpean mientras cargas, se cancela.','Dos dedos en la frente: desapareces y apareces a la espalda del rival con una patada. Si está lejos, subes en el aire.','Ultra Instinto: esquiva el siguiente golpe y responde junto al atacante.']);
+canonText('Naruto',['Rasengan','Uzumaki Rendan','Rasenshuriken'],['Embiste con una esfera de chakra que tritura al rival y lo lanza lejos.','Un clon de sombra te lanza hacia arriba mientras pateas al rival.','Shuriken de viento que frena y estalla en una tormenta de cuchillas.']);
+canonText('Luffy',['Gomu Gomu no Gatling','Gomu Gomu no Rocket','Gear Third: Elephant Gun'],['Ráfaga de puñetazos estirados a media distancia, con remate.','Se estira y sale disparado hacia arriba golpeando con el puño.','Infla el brazo hasta hacerlo gigante y aplasta: rompe escudos. Lenta, pero devastadora.']);
+canonText('Ichigo',['Getsuga Tenshō','Shunpo','Cero'],['Lanza una media luna de reiatsu negro y rojo que atraviesa el escenario.','Paso instantáneo hacia delante dejando imágenes residuales y un corte ascendente.','Se pone la máscara hollow y dispara un Cero rojo en línea recta.']);
+canonText('Tanjiro',['Agua: Dragón cambiante','Hinokami Kagura: Danza','Cabezazo de Kamado'],['Décima forma: avanza con un dragón de agua que encadena cortes.','Salto con un tajo circular de fuego solar.','Embiste con su cabeza durísima: poco daño, pero aturde un segundo entero.']);
+canonText('Deku',['Detroit Smash','Látigo negro','Delaware Smash: Air Force'],['Carga One For All y suelta una onda de presión enorme. Rompe escudos.','Se engancha a una plataforma superior y tira de ti.','Un toque del dedo dispara una bala de aire rápida a larga distancia.']);
+
+function drawCanonArt(e,p,r){
+  const art=e.art,col=e.color||'#fff',R=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);};
+  if(art==='kameOrb'){const s=Math.min(1,e.age/.35)*r;ctx.save();ctx.shadowColor=col;ctx.shadowBlur=22;ctx.fillStyle=col;ctx.globalAlpha*=.55;ctx.beginPath();ctx.arc(0,0,s*1.2,0,Math.PI*2);ctx.fill();ctx.globalAlpha/=.55;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(0,0,s*.55,0,Math.PI*2);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;for(let i=0;i<6;i++){const a=i*1.05+e.age*9;ctx.beginPath();ctx.moveTo(Math.cos(a)*s*1.9,Math.sin(a)*s*1.9);ctx.lineTo(Math.cos(a)*s*1.2,Math.sin(a)*s*1.2);ctx.stroke();}ctx.restore();return true;}
+  if(art==='rasengan'){const rr=r*.55;ctx.save();ctx.shadowColor='#7fc8ff';ctx.shadowBlur=18;ctx.fillStyle='#bfe6ff';ctx.beginPath();ctx.arc(0,0,rr,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#4aa3ff';ctx.lineWidth=3;for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(0,0,rr*(.4+i*.17),e.age*14+i,e.age*14+i+2.4);ctx.stroke();}ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(0,0,rr*.3,0,Math.PI*2);ctx.fill();ctx.restore();return true;}
+  if(art==='gomuFist'){ctx.save();ctx.scale(e.face||1,1);const skin='#f1c7a0',sleeve='#d63a3a';
+    if(e.direction==='up'){R(-6,-r*0,12,-(e.height*.5),skin);R(-12,-e.height*.5-16,24,18,skin);R(-12,-e.height*.5-16,24,3,'#c99a74');ctx.restore();return true;}
+    if(e.giant){const g=1+Math.min(1,e.age*3);R(-r,-8,r*1.3,16,skin);ctx.save();ctx.translate(r*.35,0);ctx.scale(g,g);R(-28,-30,56,60,skin);R(-28,-30,56,6,'#c99a74');for(let i=0;i<4;i++)R(-24+i*14,-24,10,8,'#e7b48a');ctx.restore();R(-r,-10,16,20,sleeve);ctx.restore();return true;}
+    const n=4;for(let i=0;i<n;i++){const ph=(e.age*11+i*.31+(e.seed||0)*.17)%1,len=r*.4+ph*r*1.1,y=((i*29+(e.seed||0)*13)%60)-30;R(-r,y-3,len,7,skin);R(-r+len-4,y-9,18,18,skin);R(-r+len-4,y-9,18,3,'#c99a74');}
+    R(-r,-14,14,28,sleeve);ctx.restore();return true;}
+  if(art==='getsuga'){ctx.save();ctx.scale(e.face||1,1);ctx.shadowColor='#ff3b5c';ctx.shadowBlur=18;const h=e.height/2;ctx.fillStyle='#14080f';ctx.beginPath();ctx.moveTo(-20,-h);ctx.bezierCurveTo(46,-h*.5,46,h*.5,-20,h);ctx.bezierCurveTo(14,h*.4,14,-h*.4,-20,-h);ctx.fill();ctx.strokeStyle='#ff3b5c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-20,-h);ctx.bezierCurveTo(46,-h*.5,46,h*.5,-20,h);ctx.stroke();ctx.globalAlpha*=.35;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(-20-i*18,-h*.8);ctx.bezierCurveTo(30-i*18,-h*.4,30-i*18,h*.4,-20-i*18,h*.8);ctx.stroke();}ctx.restore();return true;}
+  if(art==='afterImg'){ctx.save();R(-10,-30,20,50,col);R(-8,-48,16,16,col);ctx.restore();return true;}
+  if(art==='hollowMask'){ctx.save();ctx.scale(e.face||1,1);ctx.translate(4,-14);R(-9,-9,18,16,'#f4f1ea');R(-7,-4,5,3,'#1a1416');R(2,-4,5,3,'#1a1416');R(-1,-9,2,8,'#c4232f');R(-6,4,12,2,'#1a1416');ctx.restore();return true;}
+  if(art==='cero'&&e.segment){const [ax,ay,bx,by]=e.segment,len=Math.hypot(bx-ax,by-ay),w=26*(1-p*.5);ctx.save();ctx.translate(ax-e.x,ay-e.y);ctx.rotate(Math.atan2(by-ay,bx-ax));ctx.shadowColor=col;ctx.shadowBlur=24;ctx.fillStyle=col;ctx.fillRect(0,-w,len,w*2);ctx.fillStyle='#ffd0d8';ctx.fillRect(0,-w*.45,len,w*.9);ctx.fillStyle='#ffffff';ctx.fillRect(0,-w*.15,len,w*.3);for(let i=0;i<8;i++){const x=((e.age*900+i*len/8)%len);ctx.fillStyle='#ffffffaa';ctx.fillRect(x,-w-4,26,3);ctx.fillRect(x+40,w+1,26,3);}ctx.restore();return true;}
+  if(art==='waterDragon'){ctx.save();ctx.scale(e.face||1,1);ctx.shadowColor='#5fb4ff';ctx.shadowBlur=14;const amp=e.big?34:22;ctx.strokeStyle='#7cc7ff';ctx.lineWidth=e.big?20:12;ctx.beginPath();for(let x=-r;x<=r;x+=8){const y=Math.sin(x/22+e.age*12+(e.seed||0))*amp;x===-r?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.strokeStyle='#e6f6ff';ctx.lineWidth=3;ctx.stroke();const hy=Math.sin(r/22+e.age*12+(e.seed||0))*amp,hs=e.big?1.8:1;ctx.save();ctx.translate(r,hy);ctx.scale(hs,hs);R(-8,-12,22,20,'#5fb4ff');R(8,-10,8,6,'#e6f6ff');R(2,-8,4,4,'#ffffff');R(-4,6,20,4,'#e6f6ff');R(-14,-16,6,8,'#3d8ee0');ctx.restore();if(e.big)for(let i=0;i<6;i++){const x=-r+((e.age*300+i*50)%(2*r));R(x,Math.sin(x/22+e.age*12)*amp+18,4,4,'#e6f6ff');}ctx.restore();return true;}
+  if(art==='flameArc'){ctx.save();ctx.scale(e.face||1,1);ctx.shadowColor='#ff8a3d';ctx.shadowBlur=16;for(let i=0;i<3;i++){ctx.strokeStyle=['#ffd36e','#ff8a3d','#e0442b'][i];ctx.lineWidth=8-i*2;ctx.beginPath();ctx.arc(0,0,r*(.7+i*.12),-Math.PI*.9+e.age*10,Math.PI*.4+e.age*10);ctx.stroke();}ctx.restore();return true;}
+  if(art==='ofaSpark'){ctx.save();ctx.strokeStyle='#7dff8a';ctx.shadowColor='#7dff8a';ctx.shadowBlur=12;ctx.lineWidth=2;for(let i=0;i<6;i++){const a=i*1.1+Math.floor(e.age*20);let x=Math.cos(a)*r*.3,y=Math.sin(a)*e.height*.3;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<3;j++){x+=Math.cos(a+j)*12;y+=Math.sin(a*2+j)*12;ctx.lineTo(x,y);}ctx.stroke();}ctx.restore();return true;}
+  if(art==='detroit'){ctx.save();ctx.scale(e.face||1,1);const k=Math.min(1,(e.age-e.delay)/.25+.2);ctx.shadowColor='#7dff8a';ctx.shadowBlur=16;for(let i=0;i<4;i++){ctx.strokeStyle=i%2?'#9dffb0':'#ffffff';ctx.lineWidth=6-i;ctx.beginPath();ctx.ellipse(-r*.4+i*r*.28*k,0,14+i*10,e.height*.25+i*12*k,0,-Math.PI/2,Math.PI/2);ctx.stroke();}R(-r,-6,r*k*1.6,12,'#ffffffaa');ctx.restore();return true;}
+  if(art==='airBullet'){ctx.save();ctx.scale(e.face||1,1);ctx.shadowColor=col;ctx.shadowBlur=14;ctx.strokeStyle=col;ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(-i*14,0,6+i*3,12+i*5,0,-Math.PI/2,Math.PI/2);ctx.stroke();}ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(6,0,7,0,Math.PI*2);ctx.fill();ctx.restore();return true;}
+  if(art==='smoke'){ctx.save();ctx.globalAlpha*=Math.max(0,1-e.age/.45);ctx.fillStyle=col;for(let i=0;i<6;i++){const a=i*1.05;ctx.beginPath();ctx.arc(Math.cos(a)*r*.6*(1+e.age),Math.sin(a)*r*.4*(1+e.age),12+e.age*20,0,Math.PI*2);ctx.fill();}ctx.restore();return true;}
+  return false;
+}
 </script>
 </body>
 </html>
