@@ -455,8 +455,9 @@ function identityCast(f,direction){
   if(k===1)jump();
   switch(name){
     case 'Zeno':
-      if(k===2||k===0&&!s.marks.length){mark('erase',aimX,t.y-48,5,1);f.cooldown=.4;}
-      else if(k===0){const a=s.marks.pop();zone('erase',a.x,a.y,170,30,.7);a.life=0;f.action=.85;f.cooldown=1.3;}
+      if(k===0){const a=s.marks.pop();const x=a?a.x:aimX,y=a?a.y:t.y-48;if(a)a.life=0;zone('erase',x,y,a?170:150,a?30:24,.7).onConnect=()=>impactBurst(f,t.x,t.y-50,'#eefaff',200,.35);f.action=.7;f.cooldown=1.25;}
+      else if(k===2&&!s.marks.length){mark('erase',aimX,t.y-48,5,1);f.cooldown=.4;}
+      else if(k===2){s.marks.forEach(a=>a.life=0);s.marks=[];zone('erase',f.x,f.y-48,330,18,1).onConnect=()=>impactBurst(f,t.x,t.y-50,'#eefaff',220,.3);f.action=.6;f.cooldown=1.6;}
       else {jump(0,620);s.marks.forEach(a=>a.x=Math.max(100,Math.min(1100,a.x+face*140)));}break;
     case 'Gran Sacerdote':
       if(k===2){s.mode++;s.marks.forEach(a=>a.life=0);s.marks=[];for(let i=0;i<3;i++){const a=i*2.094+s.mode*.5;const m=mark('halo',f.x+Math.cos(a)*125,f.y-100+Math.sin(a)*90,6);zone('halo',m.x,m.y,70,5,.3+i*.1).repel=true;}}
@@ -476,7 +477,7 @@ function identityCast(f,direction){
       else if(k===1){jump(0,710);stock(1,4);zone('rune',f.x,f.y-25,95,10,.05);}
       else{const n=s.charge;s.charge=0;E('rocks',{x:f.x+face*200,y:f.y-80,width:150+n*35,height:180,damage:4+n,delay:.4,duration:2,pulse:.6,pull:65+n*35});}break;
     case 'Madara':
-      if(k===0){if(!s.marks.length)mark('ghost',f.x+face*160,f.y-48,5,1);else{const a=s.marks[0];B('ghost',{x:a.x+face*40,y:a.y,width:150,damage:20});}}
+      if(k===0){if(!s.marks.length){const a=mark('ghost',f.x+face*160,f.y-48,5,1);B('ghost',{x:a.x+face*40,y:a.y,width:150,damage:14,delay:.3,duration:.6}).onConnect=()=>impactBurst(f,t.x,t.y-50,'#b9a3ff',140,.18);}else{const a=s.marks[0];B('ghost',{x:a.x+face*40,y:a.y,width:150,damage:20});}}
       else if(k===1){const a=s.marks[0];if(a){const x=f.x,y=f.y;f.x=a.x;f.y=a.y+48;a.x=x;a.y=y-48;}jump(50,550);}
       else{[...s.marks,{x:f.x,y:gy}].forEach((a,i)=>zone('rocks',a.x,gy,155,22,.65+i*.3));f.cooldown=1.3;}break;
     case 'Imu':
@@ -528,9 +529,9 @@ function identityCast(f,direction){
       else if(k===1){jump(170,740);B('cross',{follow:true,height:160,direction:'up',onConnect:()=>{f.vy=-620;stock(1);}});}
       else{ray('wind',f.x,f.y-48,f.x+face*250,f.y-48,14,.08);f.vx=-face*500;stock(1);}break;
     case 'Veldanava':
-      if(k===0){if(s.marks.length<3)mark('stars',f.x+face*(120+s.marks.length*95),f.y-60-s.marks.length*35,7);else for(let i=0;i<2;i++){const a=s.marks[i],b=s.marks[i+1];ray('cosmos',a.x,a.y,b.x,b.y,13,.2+i*.2);}}
+      if(k===0){if(s.marks.length<3){const a=mark('stars',f.x+face*(120+s.marks.length*95),f.y-60-s.marks.length*35,7);ray('stars',a.x,a.y,t.x,t.y-48,10,.35).onConnect=()=>impactBurst(f,t.x,t.y-50,'#ffe9a8',120,.12);}else for(let i=0;i<2;i++){const a=s.marks[i],b=s.marks[i+1];ray('cosmos',a.x,a.y,b.x,b.y,13,.2+i*.2);}}
       else if(k===1){mark('stars',f.x,f.y-48,7);jump(180,640);}
-      else{const list=s.marks.splice(0);list.forEach((a,i)=>{const b=list[(i+1)%list.length];ray('stars',a.x,a.y,b.x,b.y,18,.45);a.life=0;});f.cooldown=1.2;}break;
+      else{const list=s.marks.splice(0);if(!list.length){zone('stars',f.x,f.y-48,230,14,.35).onConnect=()=>impactBurst(f,t.x,t.y-50,'#ffe9a8',160,.2);}list.forEach((a,i)=>{const b=list[(i+1)%list.length];ray('stars',a.x,a.y,b.x,b.y,18,.45);a.life=0;});f.cooldown=1.2;}break;
     case 'Milim':
       if(k===0){const n=s.charge;s.charge=0;E('dragon',{x:f.x+face*270,y:f.y-48,width:540,height:40+n*24,damage:19+n*4,delay:.5+n*.1,duration:.75+n*.1,cancelOnHit:true});f.action=.9;f.cooldown=1.35;}
       else if(k===1){jump(170,760);B('stars',{follow:true,height:160,direction:'up',onConnect:()=>{stock(1);f.vy=-600;}});}
@@ -616,7 +617,7 @@ function identityCast(f,direction){
       else if(k===1){const a=s.marks.pop();if(a){f.x=a.x;f.y=a.y+48;a.life=0;}jump(70,650);}
       else{const a=E('gravity',{x:f.x+face*220,y:f.y-48,width:180,height:160,damage:3,pull:100,pulse:.7,duration:3});capMarks(s,a,1);}break;
     case 'Void':
-      if(k===0){if(s.entry)s.entry.life=0;s.entry=glyph(f,'portal',f.x+face*120,f.y-48,5);}
+      if(k===0){if(s.entry)s.entry.life=0;s.entry=glyph(f,'portal',f.x+face*120,f.y-48,5);zone('portal',aimX,t.y-48,120,16,.5).onConnect=()=>impactBurst(f,t.x,t.y-50,'#b48cff',150,.2);f.cooldown=1.05;}
       else if(k===1){if(s.exit)s.exit.life=0;s.exit=glyph(f,'eyes',f.x+face*220,f.y-130,5);jump(120,600);}
       else{if(s.entry?.life>0&&s.exit?.life>0){const a=s.entry,b=s.exit;ray('portal',a.x,a.y,b.x,b.y,23,.45);E('portal',{x:a.x,y:a.y,width:130,height:150,duration:.8,redirect:{x:b.x,y:b.y}});}else{f.reflect=.35;E('portal',{follow:true,width:110,height:140,duration:.35});}}break;
     case 'Skull Knight':
@@ -638,7 +639,7 @@ function identityCast(f,direction){
     case 'God':
       if(k===2){const a=mark('cube',f.x+face*170,gy,6,1);a.tick=e=>{if(Math.abs(t.x-e.x)<65&&Math.abs(t.y-48-e.y)<90)s.offered=game.time+2;};}
       else if(k===1){jump(-70,640);s.marks.forEach(a=>{a.x=f.x;a.y=f.y-48;});}
-      else{const a=s.marks[0];if(a){zone('hand',a.x,a.y,s.offered>game.time?220:140,s.offered>game.time?28:18,.7);s.offered=0;}else{mark('cube',f.x+face*170,gy,6,1);f.cooldown=.4;}}break;
+      else{const a=s.marks[0];if(a){zone('hand',a.x,a.y,s.offered>game.time?220:140,s.offered>game.time?28:18,.7).onConnect=()=>impactBurst(f,t.x,t.y-50,'#ffd98a',180,.28);s.offered=0;}else{const c=mark('cube',aimX,gy,6,1);zone('hand',c.x,t.y-48,130,15,.75).onConnect=()=>impactBurst(f,t.x,t.y-50,'#ffd98a',150,.2);f.cooldown=1.1;}}break;
     case 'Garou':
       if(k===0){const a=s.marks.pop()||{x:f.x,y:f.y-48},n=s.charge;a.life=0;ray('cosmos',a.x,a.y,a.x+face*480,a.y,17+n*3,.4);if(n)ray('wave',a.x,a.y+30,a.x+face*400,a.y+30,9,.65);s.charge=0;f.action=.75;f.cooldown=1.2;}
       else if(k===1){mark('portal',f.x,f.y-48,4,1);f.x+=face*160;jump(120,530);}
@@ -3997,6 +3998,8 @@ canonKits['Deku']=[
 combatProfiles[5].min=70;combatProfiles[5].max=220;combatProfiles[5].tip='Se acerca para soltar los Smash de One For All.';
 
 // IA de los kits canónicos: qué especial usa la CPU según la distancia (d) y la altura (dy).
+// El resto del plantel ampliado conserva sus técnicas (ya con nombre de su serie) y gana impactos al conectar.
+function installCanonImpacts(){characters.forEach(c=>{if(c.identity&&!canonKits[c.name]){const col=c.color;canonKits[c.name]=[({base})=>base(col),({base})=>base(col),({base})=>base(col)];}});}
 const canonBots={
   'Goku':(f,t,d,dy)=>d>200&&d<650&&Math.abs(dy)<80?'forward':d>140&&d<460&&t.grounded&&Math.random()<.35?'up':null,
   'Naruto':(f,t,d,dy)=>d<210&&Math.abs(dy)<90?'forward':d>250&&d<600?'down':null,
@@ -4011,6 +4014,26 @@ const canonBots={
   'Eren':(f,t,d,dy)=>d<120?'up':d<240&&Math.abs(dy)<100?'forward':d<700&&Math.random()<.5?'down':null,
   'Kirito':(f,t,d,dy)=>dy<-65&&d<120?'up':d<100&&t.action<=0?'down':d<240&&Math.abs(dy)<100?'forward':null
 };
+installCanonImpacts();
+
+// IA del plantel ampliado que nunca llegaba al rival: distancia de combate y elección de especial según el alcance medido.
+const canonRanges={'Whis':[70,150],'Aizen':[100,200],'Guy Crimson':[60,150],'Ymir Fritz':[60,200],'Lara Tybur':[60,150],'Blast':[50,100],'Netero':[60,190],'Femto':[90,240],'Antares':[150,350],'Shigaraki':[100,280]};
+Object.entries(canonRanges).forEach(([n,[a,b]])=>{const id=characters.findIndex(c=>c.name===n);combatProfiles[id].min=a;combatProfiles[id].max=b;});
+Object.assign(canonBots,{
+  'Whis':(f,t,d,dy)=>d<170&&Math.abs(dy)<90?'forward':null,
+  'Kaguya':(f,t,d,dy)=>d<200&&t.grounded&&Math.random()<.3?'down':d<420?'forward':null,
+  'Hagoromo':(f,t,d,dy)=>d<300&&Math.random()<.5?'down':d<460?'forward':null,
+  'Aizen':(f,t,d,dy)=>d<80?'down':d<220&&Math.abs(dy)<90?'forward':null,
+  'Guy Crimson':(f,t,d,dy)=>dy<-60&&d<90?'up':d<170&&Math.abs(dy)<90?'forward':null,
+  'Ymir Fritz':(f,t,d,dy)=>d<220?'forward':null,
+  'Lara Tybur':(f,t,d,dy)=>d<170&&Math.abs(dy)<90?'forward':null,
+  'God':(f,t,d,dy)=>d<460?'forward':null,
+  'Blast':(f,t,d,dy)=>d<120&&Math.abs(dy)<90?'forward':null,
+  'Netero':(f,t,d,dy)=>dy<-60&&d<80?'up':d<110&&Math.random()<.4?'down':d<220?'forward':null,
+  'Femto':(f,t,d,dy)=>d>100&&d<270?'down':d<120?'forward':null,
+  'Antares':(f,t,d,dy)=>d<150&&Math.random()<.4?'down':d<400?'forward':null,
+  'Shigaraki':(f,t,d,dy)=>d<70?'down':d<300&&Math.abs(dy)<90?'forward':null
+});
 canonText('Goku',['Kamehameha','Teletransportación','Respuesta instintiva'],['Junta la energía en las manos y suelta una onda azul enorme. Si te golpean mientras cargas, se cancela.','Dos dedos en la frente: desapareces y apareces a la espalda del rival con una patada. Si está lejos, subes en el aire.','Ultra Instinto: esquiva el siguiente golpe y responde junto al atacante.']);
 canonText('Naruto',['Rasengan','Uzumaki Rendan','Rasenshuriken'],['Embiste con una esfera de chakra que tritura al rival y lo lanza lejos.','Un clon de sombra te lanza hacia arriba mientras pateas al rival.','Shuriken de viento que frena y estalla en una tormenta de cuchillas.']);
 canonText('Luffy',['Gomu Gomu no Gatling','Gomu Gomu no Rocket','Gear Third: Elephant Gun'],['Ráfaga de puñetazos estirados a media distancia, con remate.','Se estira y sale disparado hacia arriba golpeando con el puño.','Infla el brazo hasta hacerlo gigante y aplasta: rompe escudos. Lenta, pero devastadora.']);
