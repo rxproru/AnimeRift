@@ -196,7 +196,7 @@ rosterEntry(8,'Macht','SABIO DE EL DORADO','#e9c252 #dfd3b4 #a29058','gold','CON
 rosterEntry(8,'Solitär','GRAN DEMONIO','#b6e7c7 #e3c49b #526c69','horns','TÉCNICO',false,[A('Masa de maná','orb','pressure',{damage:22,speed:340,radius:30}),A('Vuelo de investigación','flight','pressure',{lift:600}),A('Dispersión de maná','repel','pressure',{size:280,damage:17})]);
 rosterEntry(9,'Ashborn','MONARCA ORIGINAL DE LAS SOMBRAS','#9d8cf5 #c8c1ea #302a49','shadowking','INVOCADOR','sword',[A('Legión del soberano','summon','knight',{count:3,damage:5,duration:2.5}),A('Puerta de las sombras','warp','portal',{range:150}),A('Autoridad del gobernante','grapple','hand',{range:280,damage:18})]);
 rosterEntry(9,'Antares','MONARCA DE LA DESTRUCCIÓN','#ff9c6a #b24d44 #592d37','dragon','ARTILLERÍA',false,[A('Aliento de destrucción','beam','dragon',{range:620,damage:28,delay:.65}),A('Alas del rey dragón','uppercut','dragon',{lift:650,damage:20}),A('Rugido del monarca','repel','jaw',{size:300,damage:15})]);
-rosterEntry(9,'Sung Suho','HEREDERO · RAGNAROK','#9ed9f4 #262b3d #334154','wolf','HÍBRIDO','sword',[A('Colmillos de la bestia','combo','claw',{count:3,damage:8,range:145}),A('Paso de Gray','lungeup','wolf',{range:210,lift:740,damage:13}),A('Beru: apoyo sombrío','summon','ant',{count:1,damage:10,duration:2.4})]);
+rosterEntry(9,'Sung Suho','HEREDERO · RAGNAROK','#9ed9f4 #262b3d #334154','wolf','DUELISTA','sword',[A('Colmillos de la bestia','combo','claw',{count:3,damage:8,range:145}),A('Paso de Gray','lungeup','wolf',{range:210,lift:740,damage:13}),A('Beru: apoyo sombrío','summon','ant',{count:1,damage:10,duration:2.4})]);
 rosterEntry(10,'Ymir Fritz','TITÁN ORIGINAL · ADAPTACIÓN','#e3c49a #d1b082 #c9b9a2','founder','CONTROL',false,[A('Árbol de los caminos','quake','roots',{count:5,damage:10}),A('Columna ancestral','launch','bone',{lift:640,damage:17}),A('Arena de los caminos','zone','sand',{range:200,size:290,damage:4,slow:true})]);
 rosterEntry(10,'Armin','TITÁN COLOSAL','#ffbf8a #d9b65e #b85c52','colossal','PESADO',false,[A('Explosión de transformación','charge','explosion',{range:220,damage:30,delay:.85}),A('Propulsión de vapor','launch','steam',{lift:690,damage:12}),A('Vapor abrasador','zone','steam',{range:0,size:260,damage:5})]);
 rosterEntry(10,'Lara Tybur','TITÁN MARTILLO DE GUERRA','#d4dfeb #e1dce0 #d3c9c7','warhammer','CONTROL','hammer',[A('Ballesta endurecida','spear','lance',{range:620,damage:21}),A('Pilar del martillo','launch','crystal',{lift:710,damage:16}),A('Bosque de estacas','quake','lance',{count:4,damage:12})]);
@@ -401,7 +401,7 @@ const identityGuide={
  'Gabriel Miller':['Alma: capturar','Ángel: perseguir','Subtilizer: vaciar','→ Agarre que roba una porción de energía y deja un vínculo.','↑ Vuelo hacia el rival vinculado; sin vínculo asciende verticalmente.','↓ Tensa el vínculo si el rival sigue cerca; romper la distancia evita el daño.'],
  'Administrator':['Sword Golem: ensamblar','Sacred Art: elevar espadas','Sistema: descomponer','→ Ensambla hasta tres hojas en un golem; al completar tres comienza a perseguir.','↑ Asciende y dispara una hoja del golem en diagonal.','↓ Desarma el golem en una defensa de hojas que intercepta proyectiles.'],
  'Asuna':['Mother’s Rosario: confirmar','Stacia: estocada aérea','Creación: fisura','→ Cadena de estocadas: cada tramo requiere acertar el anterior.','↑ Estocada de recuperación; un impacto confirma la siguiente cadena.','↓ Abre una fisura que empuja a sus dos bordes, preparando el alcance del estoque.'],
- 'Yuta':['Rika: orden','Cielo: desviar','Discurso: ¡detente!','→ Invoca a Rika; usos siguientes le ordenan golpear desde su posición.','↑ Asciende y devuelve energía con una ventana corta de manipulación del cielo.','↓ Paraliza brevemente; Rika responde con un ataque si está activa.'],
+ 'Yuta':['Rika: orden','Cielo: desviar','Discurso: ¡detente!','→ Rika aparece con un zarpazo y se queda a tu lado; usos siguientes le ordenan golpear desde su posición.','↑ Asciende y devuelve energía con una ventana corta de manipulación del cielo.','↓ Paraliza brevemente; Rika responde con un ataque si está activa.'],
  'Kenjaku':['Uzumaki: consumir','Antigravedad: invertir','Liberar maldición','→ Consume las maldiciones invocadas para formar un rayo de varias fases.','↑ Invierte la gravedad local: te eleva y expulsa al rival cercano hacia arriba.','↓ Libera una maldición, hasta tres. Se mantienen cerca antes de atacar.'],
  'Yuki':['Garuda: chute','Star Rage: masa','Garuda: recuperar','→ Patea a Garuda: puede volver a patearlo desde su nueva posición.','↑ Puño pesado; acertar aumenta la masa del siguiente chute.','↓ Llama a Garuda de regreso; su trayecto golpea y arrastra.'],
  'Femto':['Causalidad: desviar','Halcón: atravesar foco','Espacio: comprimir','→ Desvía los proyectiles cercanos hacia el foco preparado. Sin foco lanza un pliegue corto.','↑ Te desplazas al foco y asciendes; consume el foco.','↓ Coloca una singularidad que comprime el espacio y atrae lentamente.'],
@@ -419,6 +419,8 @@ const identityGuide={
 };
 function installIdentity(){characters.forEach((c,id)=>{const guide=identityGuide[c.name];if(guide){c.special=guide.slice(0,3);c.tips=guide.slice(3).map(x=>x.slice(2));c.identity=true;combatProfiles[id].tip=c.tips[2];}});}
 function sig(f){return f.signatureState||(f.signatureState={charge:0,marks:[],mode:0,clock:0});}
+// Impacto vistoso: anillo que se expande, chispas y un temblor corto de pantalla.
+function impactBurst(f,x,y,color,size=120,shake=.12){identityEffect(f,'shockRing',{x,y,width:size,height:size,duration:.32,color});particles(x,y,color,14);particles(x,y,'#ffffff',5);game.shake=Math.max(game.shake||0,shake);}
 function identityEffect(f,art,options={}){
   return effect(f,'expanded',{art,signature:f.id,identity:true,energyShot:true,damage:0,width:80,height:90,delay:0,duration:.6,...options});
 }
@@ -563,7 +565,7 @@ function identityCast(f,direction){
       else if(k===1){jump(70,640);for(const side of [-1,1])zone('dragon',f.x+side*85,f.y-45,100,12,.15);}
       else{const list=s.marks.splice(0);if(!list.length)B('jaw',{width:170,damage:11,repel:true});list.forEach((a,i)=>{a.life=0;zone('explosion',a.x,a.y,130,16,.2+i*.12);});}break;
     case 'Sung Suho':
-      if(k===0){for(let i=0;i<2;i++)B('claw',{follow:true,front:60,damage:8,delay:.08+i*.22,duration:.24+i*.22,onConnect:()=>s.prey=game.time+3});}
+      if(k===0){E('wolf',{x:f.x-face*20,y:f.y-52,vx:face*460,width:70,height:95,duration:.42,fade:.5});for(let i=0;i<2;i++)B('claw',{follow:true,front:60,damage:8,delay:.08+i*.22,duration:.24+i*.22,barrage:i===0,onConnect:()=>{s.prey=game.time+3;impactBurst(f,t.x,t.y-50,'#9ed9f4',i?150:105,i?.18:.08);}});}
       else if(k===1){jump(s.prey>game.time?370:180,700);B('wolf',{follow:true,height:150,damage:s.prey>game.time?21:12,direction:'up'});s.prey=0;}
       else{const a=summon('ant',f.x,10);a.duration=a.life=1.4;a.pulse=0;a.tick=(e,dt)=>{if(s.prey>game.time)e.x+=Math.sign(t.x-e.x)*120*dt;};a.onConnect=()=>{if(s.prey>game.time)f.energy=Math.min(100,f.energy+15);s.prey=0;a.life=0;};}break;
     case 'Ymir Fritz':
@@ -591,7 +593,7 @@ function identityCast(f,direction){
       else if(k===1){jump(270,720);B('cross',{follow:true,height:155,damage:13,onConnect:()=>s.confirmed=1});}
       else{E('crystal',{x:f.x+face*150,y:gy,width:220,height:85,damage:10,delay:.3,duration:.65,onConnect:e=>{t.vx=Math.sign(t.x-e.x||face)*650;}});}break;
     case 'Yuta':
-      if(k===0){if(!s.marks.length){const a=E('rika',{x:f.x-face*70,y:f.y-55,width:85,height:120,damage:0,duration:5});capMarks(s,a,1);}else{const a=s.marks[0];B('rika',{x:a.x+face*90,y:a.y,width:190,height:125,damage:21});a.x+=face*90;}}
+      if(k===0){if(!s.marks.length){const a=E('rika',{x:f.x-face*70,y:f.y-55,width:85,height:120,damage:0,duration:5});capMarks(s,a,1);impactBurst(f,a.x,a.y,'#bfaaff',150,.12);particles(a.x,a.y,'#292235',16);B('rika',{width:160,height:125,damage:10,delay:.2,onConnect:()=>impactBurst(f,t.x,t.y-50,'#bfaaff',120,.12)});}else{const a=s.marks[0],dx=Math.sign(t.x-a.x)||face,x0=a.x;a.x+=dx*Math.min(240,Math.max(0,Math.abs(t.x-a.x)-60));for(let i=1;i<=3;i++)E('rika',{x:x0+(a.x-x0)*i/4,y:a.y,width:85,height:120,duration:.18+i*.06,fade:.18*i});particles(a.x,a.y,'#bfaaff',10);B('rika',{x:a.x+dx*40,y:a.y,width:190,height:125,damage:21,onConnect:()=>impactBurst(f,t.x,t.y-50,'#bfaaff',170,.22)});}}
       else if(k===1){jump(-90,620);f.reflect=.45;E('mirror',{follow:true,width:140,height:140,duration:.45});}
       else{B('voice',{width:180,damage:6,grip:true,onConnect:()=>{s.marks.forEach(a=>B('rika',{x:t.x,y:t.y-48,damage:17,delay:.35,duration:.6}));}});}break;
     case 'Kenjaku':
@@ -788,6 +790,7 @@ function drawIdentityLinks(){
 
 function drawIdentityArt(e,p,r){
   if(!e.identity)return false;
+  if(e.art==='shockRing'){const k=Math.min(1,p*1.4),rr=r*(.3+k*.9);ctx.save();ctx.globalAlpha*=1-k*.8;ctx.lineWidth=7*(1-k)+2;ctx.strokeStyle=e.color;ctx.beginPath();ctx.arc(0,0,rr,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,rr*.7,0,Math.PI*2);ctx.stroke();for(let i=0;i<10;i++){const a=i*Math.PI/5+e.x;ctx.beginPath();ctx.moveTo(Math.cos(a)*rr*.85,Math.sin(a)*rr*.85);ctx.lineTo(Math.cos(a)*rr*1.3,Math.sin(a)*rr*1.3);ctx.stroke();}ctx.restore();return true;}
   const owner=game.fighters[e.owner],name=characters[owner.id].name;
   if(e.segment){const [ax,ay,bx,by]=e.segment;ctx.save();const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy);ctx.translate(ax-e.x,ay-e.y);ctx.rotate(Math.atan2(dy,dx));ctx.strokeStyle=e.color;ctx.lineWidth=12*(1-p)+3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(length,0);ctx.stroke();
     if(name==='Kenjaku'){for(let j=0;j<3;j++){ctx.lineWidth=3;ctx.beginPath();for(let x=0;x<=length;x+=8){ctx.lineTo(x,Math.sin(x*.035+e.age*19+j*2.094)*(18-x/Math.max(1,length)*12));}ctx.stroke();}}
@@ -1507,7 +1510,7 @@ characters[6].special=['Megiddo: juicio de luz','Alas de tormenta','Azathoth: cu
 characters[6].tips=['Tres lentes fijan la posición del rival y disparan desde el cielo. La energía devorada aumenta su daño.','Despliega alas, asciende y deja una descarga de rayo negro en el punto de partida.','Adopta forma slime y devora energía durante 0,85 s. Cura y carga Megiddo; los golpes físicos siguen dañando.'];
 characters.push(...[{"name":"Guts","form":"ARMADURA DEL BERSERKER","series":"BERSERK","color":"#bd6678","hair":"#22222d","suit":"#222936","trim":"#9296a4","speed":265,"power":1.12,"weight":1.25,"type":"berserker","special":["Dragon Slayer","Salto del berserker","Armadura del sacrificio"],"tips":["Mandoble lento y amplio: rompe mucho escudo si conecta.","Salto con espada ascendente y remate pesado.","Durante un segundo reduce el daño y resiste el retroceso. No te hace invulnerable."]},{"name":"Asta","form":"UNIÓN CON LIEBE","series":"BLACK CLOVER","color":"#f25b77","hair":"#d9dce1","suit":"#23202e","trim":"#ac3c5c","speed":325,"power":1,"weight":1,"type":"antimagic","special":["Black Divider","Black Hurricane","Zona de antimagia"],"tips":["Extiende la espada con antimagia; alcance frontal y arranque visible.","Asciende girando con las alas y la espada.","Borra proyectiles y rayos cercanos durante 0,65 s. No cura ni bloquea golpes físicos."]},{"name":"Saitama","form":"SERIE SERIA","series":"ONE PUNCH MAN","color":"#fff1ad","hair":"#edc09a","suit":"#e9ba35","trim":"#c4433e","speed":305,"power":1.06,"weight":1.1,"type":"hero","special":["Puñetazos normales consecutivos","Salto del héroe","Puñetazo serio"],"tips":["Cuatro golpes rápidos; el último expulsa al rival.","Gran salto que provoca una pequeña onda al aterrizar.","Carga larga y gran impacto frontal. Puedes interrumpirlo o salir de alcance."]},{"name":"Gon","form":"ADULTO · PODER SACRIFICADO","series":"HUNTER × HUNTER","color":"#eebc50","hair":"#17191f","suit":"#384039","trim":"#a85c49","speed":315,"power":1.1,"weight":1.1,"type":"nen","special":["Jajanken: piedra","Jajanken: tijera","Jajanken: papel"],"tips":["Concentra Nen en el puño y golpea a corta distancia. Puede interrumpirse.","Salto con hoja de Nen que corta hacia arriba.","Dispara una palma de Nen a media distancia; se puede absorber o reflejar."]}]);
 characters[15].special=['Black Slash','Vuelo de la Unión','Rechazo de antimagia'];
-characters[15].tips=['Dispara dos cortes de antimagia en abanico; útiles para controlar la distancia.','Vuelo diagonal rápido sin golpe: cambia de posición con las alas de Liebe.','Retrocede y abre una ventana de 0,4 s. Anula el primer ataque de energía y devuelve un corte; no bloquea golpes físicos.'];
+characters[15].tips=['Un gran corte de antimagia en línea recta. Parte los proyectiles enemigos que encuentra por el camino.','Vuelo diagonal rápido sin golpe: cambia de posición con las alas de Liebe.','Retrocede y abre una ventana de 0,4 s. Anula el primer ataque de energía y devuelve un corte; no bloquea golpes físicos.'];
 characters[17].form='PODER SACRIFICADO · AURA OSCURA';characters[17].color='#e8edf4';
 
 const combatProfiles=[["ARTILLERÍA",290,470,"Rayo de largo alcance; busca espacio para cargar."],["HOSTIGADOR",240,390,"Chakra y clones para cerrar rutas."],["AGARRE",45,115,"Acerca al rival con goma y castiga aterrizajes."],["HÍBRIDO",150,280,"Alterna Getsuga con espada y marcas."],["PRESIÓN",45,105,"Persigue con fuego y ataques rápidos."],["ESCARAMUZA",180,330,"Ráfagas de aire y movilidad entre plataformas."],["CONTRAENERGÍA",240,420,"Devora energía y responde con Megiddo."],["ASESINO",40,105,"Busca cuerpo a cuerpo con kagune."],["HECHICERA",320,520,"Mantiene distancia, vuela y refleja proyectiles."],["INVOCADOR",250,430,"Soldados para presionar mientras conserva espacio."],["CONTROL DE SUELO",190,330,"Pilares y Retumbar para cortar rutas."],["DUELISTA",55,120,"Busca aperturas para sus espadas."],["CONTROL ESPACIAL",260,440,"Atracción y repulsión para preparar Púrpura."],["CONTROL DE ZONAS",210,380,"Tajos a distancia y santuario contra avances."],["PESADO",65,145,"Se acerca con paciencia y castiga con mandobles."],["HOSTIGADOR MÓVIL",230,390,"Cortes a distancia y retirada con antimagia."],["CASTIGADOR",45,120,"Puños a corta distancia y cargas contra errores."],["HÍBRIDO NEN",160,300,"Papel desde lejos, Piedra cuando el rival se expone."]].map(([role,min,max,tip])=>({role,min,max,tip}));
@@ -1987,7 +1990,7 @@ function castExtraSpecial(f,direction){
     return;
   }
   if(f.id===14){f.vx=face*60;f.action=.8;f.cooldown=1.15;fx('dragonSlayer',{follow:true,front:60,width:210,height:130,damage:28,breakShield:true,delay:.3,duration:.65,cancelOnHit:true});}
-  if(f.id===15){f.action=.35;f.cooldown=.85;for(const vy of [-95,95])projectile(f,'blackSlash',{vx:face*540,vy,damage:10,radius:20,life:.85});}
+  if(f.id===15){f.action=.35;f.cooldown=.85;projectile(f,'blackSlash',{vx:face*500,damage:16,radius:26,life:.9,cutsMagic:true});impactBurst(f,f.x+face*45,f.y-52,'#f06488',110,.14);particles(f.x+face*30,f.y-52,'#160e25',12);}
   if(f.id===16){f.action=.8;f.cooldown=1.1;for(let i=0;i<4;i++)fx('normalPunches',{follow:true,front:60,width:135,height:100,damage:i===3?12:4,delay:.08+i*.18,duration:.23+i*.18,barrage:true,finisher:i===3,variant:i});}
   if(f.id===17){f.vx=0;f.action=.9;f.cooldown=1.3;fx('nenCharge',{follow:true,front:25,damage:0,duration:.55});fx('nenRock',{follow:true,front:75,width:150,height:100,damage:32,delay:.55,duration:.78,cancelOnHit:true});}
 }
@@ -2457,6 +2460,7 @@ function update(dt) {
     projectile.y += (projectile.vy || 0) * dt;
     projectile.age += dt;
     projectile.life -= dt;
+    if(projectile.cutsMagic){if(Math.random()<.6)particles(projectile.x-Math.sign(projectile.vx)*20,projectile.y+(Math.random()-.5)*50,Math.random()<.5?'#f06488':'#160e25',1);for(const o of game.projectiles)if(o.owner!==projectile.owner&&o.life>0&&Math.hypot(o.x-projectile.x,o.y-projectile.y)<projectile.radius+(o.radius||20)){o.life=0;particles(o.x,o.y,'#262130',14);impactBurst(game.fighters[projectile.owner],o.x,o.y,'#f06488',150,.2);game.messages.push({text:'¡ANTIMAGIA!',x:o.x,y:o.y-30,life:.8,color:'#f06488'});}}
     if(identityFieldIntercept(projectile,true))continue;
     const target = game.fighters[1 - projectile.owner];
     const distance = Math.hypot(target.x - projectile.x, target.y - 50 - projectile.y);
@@ -2475,7 +2479,7 @@ function update(dt) {
       target.y += Math.sign(projectile.y - (target.y - 50)) * dt * 45;
     }
     if (!projectile.struck && overlaps({ x: projectile.x - projectile.radius, y: projectile.y - projectile.radius, w: projectile.radius * 2, h: projectile.radius * 2 }, hurtbox(target))) {
-      const couldHit=target.invincible<=0&&!target.blocking;damage(target, game.fighters[projectile.owner], projectile.damage, 'forward', Math.sign(projectile.vx),true);if(couldHit&&projectile.slow)target.slowTime=.7;
+      const couldHit=target.invincible<=0&&!target.blocking;damage(target, game.fighters[projectile.owner], projectile.damage, 'forward', Math.sign(projectile.vx),true);if(couldHit&&projectile.cutsMagic)impactBurst(game.fighters[projectile.owner],target.x,target.y-50,'#f06488',140,.22);if(couldHit&&projectile.slow)target.slowTime=.7;
       if(projectile.boomerang)projectile.struck=true;else projectile.life = 0;
     }
     if (projectile.life <= 0 && ['gravity', 'shuriken', 'fireArrow'].includes(projectile.type)) {
@@ -2682,7 +2686,7 @@ function drawEffect(e) {
   const progress = (e.age - e.delay) / Math.max(.01, e.duration - e.delay);
   const radius = e.width / 2;
   ctx.save();
-  ctx.globalAlpha = Math.min(1, e.life * 7);
+  ctx.globalAlpha = Math.min(1, e.life * 7)*(e.fade||1);
   ctx.translate(e.x, e.y);
   ctx.shadowColor=e.color;ctx.shadowBlur=9;
   ctx.strokeStyle = e.color; ctx.fillStyle = e.color; ctx.lineWidth = 4;
@@ -2861,7 +2865,8 @@ function drawProjectile(p) {
   if(p.type==='powerOrb'){ctx.beginPath();ctx.arc(0,0,p.radius,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,p.radius*.45,0,Math.PI*2);ctx.fill();ctx.restore();return;}
   if(p.type==='expanded'){drawExpandedArt(p,Math.min(1,p.age),p.radius*1.5);ctx.restore();return;}
   if(p.type==='energyCut'){ctx.rotate(-.7);ctx.strokeStyle='#fff0ec';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-40);ctx.lineTo(0,40);ctx.stroke();ctx.strokeStyle='#ee728088';ctx.lineWidth=10;ctx.stroke();}
-  else if(p.type==='blackSlash'){drawAntiSlash(ctx,Math.sign(p.vx),1,p.age);
+  else if(p.type==='blackSlash'&&p.cutsMagic){const d=Math.sign(p.vx);for(let i=3;i>=1;i--){ctx.save();ctx.globalAlpha*=.3/i;ctx.translate(-d*i*24,0);drawAntiSlash(ctx,d,1.35-i*.08,p.age);ctx.restore();}ctx.save();ctx.globalAlpha*=.5+Math.sin(p.age*40)*.2;ctx.strokeStyle='#ffd1dc';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-d*90,-30);ctx.lineTo(d*8,0);ctx.lineTo(-d*90,30);ctx.stroke();ctx.restore();drawAntiSlash(ctx,d,1.35,p.age);
+  }else if(p.type==='blackSlash'){drawAntiSlash(ctx,Math.sign(p.vx),1,p.age);
   }else if(p.type==='nenPaper'){
     ctx.rotate(p.age*3);ctx.fillStyle='#f2c14d';ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff6bb';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff5ba';ctx.fillRect(-6,-9,12,18);
     for(let i=0;i<5;i++){ctx.rotate(Math.PI*2/5);ctx.fillRect(18,-2,20,4);}
