@@ -145,7 +145,7 @@ body.touch.in-battle #padOpen{font-size:15px;line-height:1;padding:6px 10px}
 @media(max-height:520px){#online h1{display:none}#online .online-status{min-height:0;margin:6px 0;padding:8px 12px;font-size:13px}#online .online-entry{margin:6px 0}#online .online-entry article{padding:10px 14px}#online .online-entry h2{font-size:17px;margin:2px 0}#online .online-entry p{display:none}#online .online-entry input{padding:8px;font-size:20px}#online .online-entry .primary{padding:10px 16px;margin-top:8px}body.touch .topbar{height:48px;min-height:0}}
 </style>
 </head>
-<body>
+<body><noscript><div class="noscript-box"><div><h2>Este juego necesita JavaScript</h2><p>Lo estás viendo en una vista previa que no ejecuta el juego (por ejemplo, al abrir el archivo desde la app Archivos del iPhone).</p><p>Ábrelo en un navegador: usa el enlace del juego en Safari o Chrome, o en un ordenador abre el archivo con el navegador.</p></div></div></noscript>
   <header class="topbar"><a href="#" id="homeLink" class="brand"><span class="brand-icon">✦</span> ANIME<span>RIFT</span></a><span class="edition">PIXEL ARENA</span><div class="top-actions"><button id="soundButton" class="icon-button" aria-label="Activar sonido">SONIDO OFF</button><button id="helpButton" class="icon-button">CONTROLES ↗</button></div></header>
   <main>
     <section id="home" class="screen active">
@@ -5464,6 +5464,323 @@ body.pad-nav :focus{outline:3px solid #d9fb6b!important;outline-offset:3px;box-s
 .pad-help h3{margin:0 0 6px;font-size:16px;letter-spacing:1px}.pad-help .pad-status{color:#d9fb6b;font-weight:700}
 .pad-table{width:100%;border-collapse:collapse;margin:8px 0}.pad-table th{text-align:left;font-size:11px;color:#aaa9b9;padding:4px}.pad-table td{padding:3px 4px}
 </style>`);
+</script>
+<style>
+#storyStage{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0b0c16;color:#faf4e8;overflow:hidden}
+#storyStage[open]{display:flex;flex-direction:column}
+#storyStage::backdrop{background:#05060c}
+#storyCanvas{flex:1 1 auto;min-height:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block;cursor:pointer}
+.st-panel{flex:none;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px max(16px,4%);background:#14152a;border-top:2px solid #2e2c48;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.st-text{flex:1 1 300px;font-size:15px;line-height:1.5;min-width:0}.st-text b{color:#d9fb6b}.st-text em{color:#ff9cc0;font-style:normal}.st-text .st-say{display:block;margin-top:4px;color:#d6d2ea}
+.st-actions{display:flex;gap:10px;flex-wrap:wrap}
+.st-actions button{min-height:44px;padding:10px 18px;border-radius:8px;font-weight:800;letter-spacing:.5px}
+.st-routes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.st-route{display:flex;gap:10px;align-items:center;text-align:left;background:#25233a;border:1px solid #4a4560;border-radius:10px;padding:8px 10px;color:inherit;min-height:44px}
+#storyStage .st-route.route-option{display:flex;flex-direction:row;align-items:center;gap:10px;margin:0;width:auto;min-width:0}
+.st-route:hover,.st-route:focus-visible{border-color:#d9fb6b;background:#302c48}
+.st-route canvas{width:62px;height:62px;flex:none;image-rendering:pixelated}
+.st-route b{display:block;font:800 19px Impact,'Barlow Condensed',sans-serif;letter-spacing:.5px}
+.st-route small{display:block;font-size:11px;color:#ffb3cf;letter-spacing:.5px}.st-route span{display:block;font-size:12px;color:#bdb8d2;line-height:1.35}.st-route i{display:block;font-size:12px;color:#d9fb6b;font-style:normal;margin-top:2px}
+.st-bar{height:4px;background:#2e2c48;width:100%;border-radius:2px;overflow:hidden}.st-bar>div{height:100%;background:#d9fb6b;width:0}
+@media(max-width:700px){.st-routes{grid-template-columns:1fr}.st-route canvas{width:44px;height:44px}}
+@media(max-height:520px){#storyStage .st-route.route-option{padding:4px 8px;gap:6px}#storyStage .st-route canvas{width:40px;height:40px}#storyStage .st-route b{font-size:15px}#storyStage .st-route span{display:none}.st-panel{padding:6px 12px;gap:6px 10px}.st-text{font-size:12px;line-height:1.35}.st-actions button{min-height:40px;padding:6px 12px;font-size:12px}.st-route{padding:4px 8px}.st-route canvas{width:40px;height:40px}.st-route b{font-size:15px}.st-route span{display:none}}
+#hallOfFame{margin:26px 0 6px}#hallOfFame h2{font:700 22px 'Barlow Condensed','Arial Narrow',Arial,sans-serif;letter-spacing:1px;margin:0 0 12px}
+.hof-list{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}.hof-card{flex:none;width:128px;text-align:center;background:linear-gradient(170deg,#3a3020,#1b1a24);border:1px solid #8a6d2a;border-radius:10px;padding:8px}
+.hof-card canvas{width:100%;height:96px;image-rendering:pixelated}.hof-card b{display:block;font:800 17px Impact,sans-serif;color:#ffe27a}.hof-card small{font-size:11px;color:#d8c9a0}
+.hof-empty{font-size:13px;color:#aaa9b9}
+#goldToggle{margin-top:12px;width:100%;border-color:#8a6d2a;color:#ffe27a}
+.roster-card .gold-mark{position:absolute;left:6px;top:6px;font-size:11px;background:#ffe27a;color:#3a2a00;padding:2px 5px;border-radius:4px;font-weight:800}
+.noscript-box{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0b0c16;color:#faf4e8;padding:24px;font:16px/1.6 sans-serif;text-align:center}
+</style>
+<dialog id="storyStage" aria-label="Modo historia"><canvas id="storyCanvas" width="1200" height="680"></canvas><div class="st-panel" id="storyPanel"></div></dialog>
+<script>
+// ===== Modo historia 2.0 =====
+// Mapa animado de la aventura, presentación de cada rival con diálogo, carteles en el combate
+// y un final con cofre que desbloquea la skin dorada del protagonista y su trofeo en la vitrina.
+const ST={dlg:$('storyStage'),cv:$('storyCanvas'),panel:$('storyPanel'),scene:null,t:0,raf:0,anim:null,vs:null,end:null};
+const stc=ST.cv.getContext('2d');
+ST.dlg.addEventListener('cancel',e=>e.preventDefault());
+
+// ── Recompensas guardadas ──
+const REWARD_KEY='anime-rift-rewards-v1';
+function loadRewards(){try{const r=JSON.parse(localStorage.getItem(REWARD_KEY));if(r&&typeof r.gold==='object'&&typeof r.equipped==='object')return r;}catch{}return {gold:{},equipped:{}};}
+let rewards=loadRewards();
+function saveRewards(){try{localStorage.setItem(REWARD_KEY,JSON.stringify(rewards));}catch{}}
+const hasGold=name=>!!rewards.gold[name];
+const goldOn=name=>hasGold(name)&&rewards.equipped[name]!==false;
+function storyRank(score){return score>=2200?'S':score>=1700?'A':'B';}
+function grantStoryReward(){
+  const name=characters[story.hero].name,rank=storyRank(story.score),old=rewards.gold[name];
+  const better=!old||'BAS'.indexOf(rank)>'BAS'.indexOf(old.rank)||(rank===old.rank&&story.score>old.score);
+  rewards.gold[name]=better?{rank,score:story.score,wins:(old?.wins||0)+1}:{...old,wins:(old.wins||0)+1};
+  rewards.equipped[name]=true;saveRewards();renderHallOfFame();return !old;
+}
+
+// ── Skin dorada: cambia la paleta del modelo mientras se dibuja ──
+const GOLD=['#fff1a8','#e2a91c','#fff8dc'];
+let goldFighter=null,goldSuppress=false;
+const _goldDrawPowerBack=drawPowerBack;
+drawPowerBack=function(f){goldFighter=f;_goldDrawPowerBack(f);};
+const _goldDrawPowerFront=drawPowerFront;
+drawPowerFront=function(f){goldFighter=null;_goldDrawPowerFront(f);if(fighterGold(f)){const t=game.time;for(let i=0;i<3;i++){const a=t*3+i*2.1;ctx.fillStyle='#fff8c8';ctx.fillRect(f.x+Math.cos(a)*26,f.y-60+Math.sin(a*1.3)*34,3,3);}}};
+function fighterGold(f){
+  if(!f||(typeof net!=='undefined'&&net.active))return false;
+  const human=f.index===0||(f.index===1&&mode==='versus');
+  return human&&goldOn(characters[f.id].name);
+}
+const _goldPixelFighter=pixelFighter;
+pixelFighter=function(context,id,...a){
+  const name=characters[id]?.name,f=goldFighter;
+  const gold=context===ctx?(f&&f.id===id&&fighterGold(f)):(!goldSuppress&&goldOn(name));
+  const m=animeModels[name];
+  if(!gold||!m)return _goldPixelFighter(context,id,...a);
+  animeModels[name]=[...GOLD,...m.slice(3)];
+  try{return _goldPixelFighter(context,id,...a);}finally{animeModels[name]=m;}
+};
+
+// ── Textos ──
+const bossLines={
+  'Madara':'Un fragmento del Rift... ¿y crees que me lo vas a quitar? Baila para mí, {hero}.',
+  'Ashborn':'Las sombras de mil mundos responden a mi voz. Tú serás una más.',
+  'Imu':'Nadie se sienta en el trono vacío. Ni siquiera tú, {hero}.',
+  'Aizen':'Todo esto estaba previsto desde el principio. Incluso que llegaras hasta aquí.',
+  'Antares':'Soy el final de todas las cosas. Tú solo eres una chispa.',
+  'God':'Te ofrezco un trato: ríndete... y te dejaré seguir soñando.'
+};
+const rivalLines=['Así que tú eres quien persigue los fragmentos. Tendrás que pasar por encima de mí.','Este mundo no es el tuyo, {hero}. Vuelve por donde has venido.','He oído hablar de ti, {hero}. Veamos si es verdad.','La grieta me ha traído hasta aquí... y no pienso perder.','No es nada personal. El Rift me ha elegido como tu rival.','¡Por fin alguien que merece la pena!','Un paso más y no hay vuelta atrás, {hero}.'];
+const sameLines=['¿{hero}? ¿Tú también has caído en la grieta? Eso no cambia nada.','Ni siendo del mismo mundo te dejaré pasar, {hero}.'];
+const heroLines=['¡Allá voy!','No pienso rendirme.','Esto acaba aquí.','Apártate. Tengo mundos que salvar.','¡Vamos a ello!'];
+const bossReplies=['Recuperaré ese fragmento cueste lo que cueste.','Tú eres quien abrió la grieta. Se acabó.','Por todos los mundos: ¡a por ti!'];
+const pick=(a,seed)=>a[Math.abs(seed)%a.length];
+function rivalSay(){const h=characters[story.hero],r=characters[story.order[story.index]],boss=story.index%3===2;
+  const line=boss&&bossLines[r.name]?bossLines[r.name]:r.series===h.series?pick(sameLines,story.index):pick(rivalLines,story.index*7+r.name.length);
+  return line.replace(/\{hero\}/g,h.name);}
+function heroSay(){return story.index%3===2?pick(bossReplies,story.index):pick(heroLines,story.index*3+story.hero);}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ── Mapa: posiciones de los 9 encuentros en tres regiones ──
+const regionCol=[['#3a1d3a','#6b2d4a','#ff8a5c'],['#101a3a','#1d2f66','#5fb4ff'],['#2a2010','#4d3a14','#ffd36b']];
+function nodePos(i){const r=Math.floor(i/3),k=i%3;return [400*r+[90,205,325][k],[505,360,455][k]-(r===1?35:0)];}
+const silhouettes=new Map();
+function silhouette(id){
+  if(silhouettes.has(id))return silhouettes.get(id);
+  const c=document.createElement('canvas');c.width=120;c.height=110;const x=c.getContext('2d');
+  goldSuppress=true;try{pixelFighter(x,id,60,104,1.6,-1,'idle',0);}finally{goldSuppress=false;}
+  x.globalCompositeOperation='source-in';x.fillStyle='#07060c';x.fillRect(0,0,120,110);silhouettes.set(id,c);return c;
+}
+function drawMap(dt){
+  const t=ST.t,W=1200,H=680,cur=story.index;
+  for(let r=0;r<3;r++){const g=stc.createLinearGradient(0,0,0,H);g.addColorStop(0,regionCol[r][0]);g.addColorStop(1,regionCol[r][1]);stc.fillStyle=g;stc.fillRect(r*400,0,400,H);}
+  // estrellas y siluetas del paisaje
+  for(let i=0;i<70;i++){const x=(i*173)%W,y=(i*97)%260,b=.4+.6*Math.abs(Math.sin(t*1.5+i));stc.fillStyle='rgba(255,255,255,'+(b*.6)+')';stc.fillRect(x,y,2,2);}
+  stc.fillStyle='#1a0f1e';for(let i=0;i<5;i++){stc.beginPath();stc.moveTo(i*90-20,H);stc.lineTo(i*90+30,560-(i%2)*60);stc.lineTo(i*90+80,H);stc.fill();}
+  stc.fillStyle='#0b1228';for(let i=0;i<8;i++)stc.fillRect(410+i*48,600-((i*37)%5)*28-60,36,200);
+  stc.fillStyle='#ffe27a33';for(let i=0;i<8;i++)for(let j=0;j<4;j++)if((i+j)%3)stc.fillRect(418+i*48,560-((i*37)%5)*28-50+j*16,6,6);
+  stc.fillStyle='#1d160a';stc.beginPath();stc.moveTo(800,H);stc.lineTo(940,520);stc.lineTo(1010,560);stc.lineTo(1120,470);stc.lineTo(1200,520);stc.lineTo(1200,H);stc.fill();
+  // nombres de capítulo
+  stc.textAlign='center';chapterInfo.forEach((ch,r)=>{stc.fillStyle=regionCol[r][2];stc.font='bold 26px Impact, sans-serif';stc.fillText(ch.name.toUpperCase(),r*400+200,64);});
+  // camino
+  stc.setLineDash([10,12]);stc.lineWidth=5;stc.strokeStyle='#ffffff55';stc.beginPath();for(let i=0;i<9;i++){const [x,y]=nodePos(i);i?stc.lineTo(x,y):stc.moveTo(x,y);}stc.stroke();stc.setLineDash([]);
+  stc.lineWidth=5;stc.strokeStyle='#d9fb6b';stc.beginPath();for(let i=0;i<=Math.min(cur,8);i++){const [x,y]=nodePos(i);i?stc.lineTo(x,y):stc.moveTo(x,y);}stc.stroke();
+  // encuentros
+  for(let i=0;i<9;i++){
+    const [x,y]=nodePos(i),boss=i%3===2,done=i<cur,now=i===cur,id=story.order[i],R=boss?26:18;
+    stc.fillStyle=done?'#d9fb6b':now?'#ffffff':'#3a3850';stc.beginPath();stc.arc(x,y,R+(now?Math.sin(t*5)*3:0),0,Math.PI*2);stc.fill();
+    stc.lineWidth=3;stc.strokeStyle=boss?'#ff5a6a':'#14121f';stc.stroke();
+    stc.fillStyle='#14121f';stc.font='bold '+(boss?20:15)+'px Impact, sans-serif';stc.fillText(done?'✓':boss?'☠':String(i+1),x,y+(boss?7:5));
+    const h=story.history[i];if(done&&h?.bonus){stc.fillStyle='#ffe27a';stc.font='bold 18px sans-serif';stc.fillText('★',x+R,y-R+4);}
+    // rival encima: visto, el siguiente o los jefes; el resto en silueta
+    const sy=y-R-6,rx=x+(now?24:0);
+    if(done||now||boss){goldSuppress=true;try{stc.globalAlpha=done?.55:1;pixelFighter(stc,id,rx,sy,boss?1.7:1.3,-1,'idle',now?t:0);}finally{goldSuppress=false;stc.globalAlpha=1;}}
+    else stc.drawImage(silhouette(id),x-60*1.3/1.6,sy-104*1.3/1.6,120*1.3/1.6,110*1.3/1.6);
+    if(boss){stc.fillStyle='#ffd36b';for(let k=0;k<3;k++)stc.fillRect(x-14+k*11,sy-(boss?96:70)-6,7,10);stc.fillRect(x-14,sy-(boss?96:70)+2,29,5);}
+    if(now&&!boss){stc.fillStyle='#ff9cc0';stc.font='bold 14px sans-serif';stc.fillText('SIGUIENTE',x,y+R+20);}
+  }
+  // protagonista: camina al siguiente encuentro
+  let hx,hy;const a=ST.anim;
+  if(a&&a.p<1){a.p=Math.min(1,a.p+dt/1.3);const [x0,y0]=nodePos(a.from),[x1,y1]=nodePos(Math.min(8,a.to));const e=a.p<.5?2*a.p*a.p:1-((-2*a.p+2)**2)/2;hx=x0+(x1-x0)*e;hy=y0+(y1-y0)*e-Math.abs(Math.sin(a.p*Math.PI*4))*14;}
+  else{[hx,hy]=nodePos(Math.min(8,cur));}
+  stc.fillStyle='#00000066';stc.beginPath();stc.ellipse(hx-46,hy+4,24,6,0,0,Math.PI*2);stc.fill();
+  pixelFighter(stc,story.hero,hx-46,hy+2,1.6,1,a&&a.p<1?'run':'idle',t);
+  // fragmentos del Rift
+  for(let k=0;k<3;k++){const lit=cur>k*3+2||(story.completed),x=1050+k*42,y=120,pulse=lit?Math.sin(t*4+k)*3:0;
+    stc.save();stc.translate(x,y);stc.rotate(Math.PI/4);stc.fillStyle=lit?regionCol[k][2]:'#2a2838';if(lit){stc.shadowColor=regionCol[k][2];stc.shadowBlur=16+pulse*3;}stc.fillRect(-12,-12,24,24);stc.restore();}
+  stc.fillStyle='#d6d2ea';stc.font='bold 13px sans-serif';stc.fillText('FRAGMENTOS',1092,160);
+  // marcador y mejoras
+  stc.textAlign='left';stc.fillStyle='#faf4e8';stc.font='bold 22px Impact, sans-serif';stc.fillText('PUNTOS '+story.score,24,110);
+  const perkName={guard:'BASTIÓN',charge:'FERVOR',flow:'FLUIDEZ'};let px=24;
+  for(const k of ['guard','charge','flow']){stc.fillStyle='#ffffff22';stc.fillRect(px,124,118,24);stc.fillStyle='#d9fb6b';stc.font='bold 13px sans-serif';stc.fillText(perkName[k]+' '+'●'.repeat(story.perks[k])+'○'.repeat(3-story.perks[k]),px+6,141);px+=126;}
+  // cartel de capítulo nuevo
+  if(ST.banner&&ST.banner.left>0){ST.banner.left-=dt;const k=Math.min(1,(2.6-ST.banner.left)*3,ST.banner.left*2);stc.globalAlpha=k;stc.fillStyle='#000000bb';stc.fillRect(0,260,W,150);stc.textAlign='center';stc.fillStyle=ST.banner.col;stc.font='bold 64px Impact, sans-serif';stc.fillText(ST.banner.title,W/2,340);stc.fillStyle='#faf4e8';stc.font='20px sans-serif';stc.fillText(ST.banner.sub,W/2,382);stc.globalAlpha=1;}
+}
+
+// ── Presentación VS ──
+function drawVS(dt){
+  const v=ST.vs,t=performance.now()/1000-v.start,W=1200,H=680,h=characters[story.hero],r=characters[story.order[story.index]],boss=story.index%3===2;
+  const slide=Math.min(1,t/.45),e=1-(1-slide)**3;
+  stc.fillStyle=h.color+'';stc.fillStyle='#0b0c16';stc.fillRect(0,0,W,H);
+  stc.save();stc.globalAlpha=.85;stc.fillStyle=h.color;stc.beginPath();stc.moveTo(0,0);stc.lineTo(W*.58*e,0);stc.lineTo(W*.42*e,H);stc.lineTo(0,H);stc.fill();
+  stc.fillStyle=boss?'#c0283a':r.color;stc.beginPath();stc.moveTo(W,0);stc.lineTo(W-W*.42*e,0);stc.lineTo(W-W*.58*e,H);stc.lineTo(W,H);stc.fill();stc.restore();
+  stc.fillStyle='#0b0c16aa';for(let i=0;i<14;i++){const y=((i*53+t*400)%H);stc.fillRect(0,y,W,3);}
+  pixelFighter(stc,story.hero,-140+400*e,560,4.4,1,'idle',ST.t);
+  goldSuppress=true;try{pixelFighter(stc,story.order[story.index],W+140-400*e,560,boss?5.2:4.4,-1,'idle',ST.t);}finally{goldSuppress=false;}
+  stc.textAlign='center';const pop=1+Math.max(0,.35-Math.abs(t-.55))*2;
+  stc.save();stc.translate(W/2,330);stc.scale(pop,pop);stc.fillStyle='#ffe27a';stc.strokeStyle='#0b0c16';stc.lineWidth=10;stc.font='bold 150px Impact, sans-serif';stc.strokeText('VS',0,50);stc.fillText('VS',0,50);stc.restore();
+  stc.font='bold 54px Impact, sans-serif';stc.lineWidth=8;stc.strokeStyle='#0b0c16';stc.fillStyle='#faf4e8';
+  stc.textAlign='left';stc.strokeText(h.name.toUpperCase(),40,640);stc.fillText(h.name.toUpperCase(),40,640);
+  stc.textAlign='right';stc.strokeText(r.name.toUpperCase(),W-40,640);stc.fillText(r.name.toUpperCase(),W-40,640);
+  stc.textAlign='center';stc.font='bold 24px sans-serif';stc.fillStyle='#faf4e8';
+  const ch=chapterInfo[Math.floor(story.index/3)];stc.fillText((boss?'¡JEFE DEL CAPÍTULO! · ':'')+ch.name.toUpperCase()+' · COMBATE '+(story.index%3+1)+'/3',W/2,60);
+  stc.fillStyle='#0b0c16cc';stc.fillRect(0,30,W,74);stc.fillStyle='#faf4e8';stc.fillText((boss?'¡JEFE DEL CAPÍTULO! · ':'')+ch.name.toUpperCase()+' · COMBATE '+(story.index%3+1)+'/3',W/2,60);stc.fillStyle='#ffb3cf';stc.font='bold 20px sans-serif';stc.fillText(routeRules[story.rule].label.toUpperCase()+' — '+routeRules[story.rule].tip,W/2,92);
+  const bar=$('stBar');if(bar)bar.style.width=Math.min(100,t/v.wait*100)+'%';
+  if(t>.9&&!v.reply){v.reply=true;const s=$('stHero');if(s)s.hidden=false;}
+  if(t>=v.wait&&!v.go)vsGo();
+}
+
+// ── Final: el Rift se cierra y se abre el cofre ──
+function drawEnding(dt){
+  const en=ST.end,t=ST.t-en.start,W=1200,H=680;
+  const g=stc.createRadialGradient(W/2,H/2,40,W/2,H/2,700);g.addColorStop(0,'#3a2a5a');g.addColorStop(1,'#07070f');stc.fillStyle=g;stc.fillRect(0,0,W,H);
+  for(let i=0;i<60;i++){const a=i*2.4+t*.2,d=(i*37)%520;stc.fillStyle='#ffffff44';stc.fillRect(W/2+Math.cos(a)*d,H/2+Math.sin(a)*d*.6,2,2);}
+  if(t<2.2){ // los tres fragmentos se juntan y cierran la grieta
+    const k=Math.min(1,t/1.4);for(let i=0;i<3;i++){const a=i*2.09+t*3,d=(1-k)*300;stc.save();stc.translate(W/2+Math.cos(a)*d,H/2-40+Math.sin(a)*d*.6);stc.rotate(t*4);stc.shadowColor=regionCol[i][2];stc.shadowBlur=20;stc.fillStyle=regionCol[i][2];stc.fillRect(-16,-16,32,32);stc.restore();}
+    const rift=Math.max(0,1-Math.max(0,t-1.2)/.8);stc.fillStyle='#000';stc.beginPath();stc.ellipse(W/2,H/2-40,40*rift,180*rift,0,0,Math.PI*2);stc.fill();stc.strokeStyle='#c89bff';stc.lineWidth=4;stc.stroke();
+    if(t>1.9){stc.fillStyle='rgba(255,255,255,'+(1-(t-1.9)/.3)+')';stc.fillRect(0,0,W,H);}
+    return;
+  }
+  const cx=W/2,cy=470,open=en.opened?Math.min(1,(ST.t-en.opened)/.6):0;
+  // rayos del cofre
+  if(open>0){stc.save();stc.translate(cx,cy-40);stc.globalCompositeOperation='lighter';for(let i=0;i<14;i++){stc.rotate(Math.PI/7+.002);stc.fillStyle='rgba(255,226,122,'+(.12*open)+')';stc.beginPath();stc.moveTo(0,0);stc.lineTo(-30,-520);stc.lineTo(30,-520);stc.fill();}stc.restore();}
+  // cofre
+  const bob=en.opened?0:Math.abs(Math.sin(ST.t*3))*-8;
+  stc.fillStyle='#6b3a1a';stc.fillRect(cx-90,cy-60+bob,180,90);stc.fillStyle='#ffd36b';stc.fillRect(cx-90,cy-60+bob,180,10);stc.fillRect(cx-90,cy+22+bob,180,8);stc.fillRect(cx-10,cy-60+bob,20,90);
+  stc.save();stc.translate(cx-90,cy-60+bob);stc.rotate(-open*1.1);stc.fillStyle='#7d4520';stc.fillRect(0,-46,180,46);stc.fillStyle='#ffd36b';stc.fillRect(0,-46,180,8);stc.fillRect(80,-46,20,46);stc.restore();
+  if(!en.opened){stc.textAlign='center';stc.fillStyle='#ffe27a';stc.font='bold 46px Impact, sans-serif';stc.fillText('¡EL RIFT SE HA CERRADO!',cx,120);stc.fillStyle='#faf4e8';stc.font='22px sans-serif';stc.fillText('Toca el cofre para abrir tu recompensa',cx,165);return;}
+  // recompensa: el protagonista en dorado sube del cofre
+  const up=Math.min(1,(ST.t-en.opened)/.9);
+  pixelFighter(stc,story.hero,cx,cy-40-up*170,4,1,'idle',ST.t);
+  for(const c of en.confetti){c.vy+=500*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.r+=dt*6;stc.save();stc.translate(c.x,c.y);stc.rotate(c.r);stc.fillStyle=c.col;stc.fillRect(-5,-3,10,6);stc.restore();}
+  stc.textAlign='center';stc.fillStyle='#ffe27a';stc.font='bold 50px Impact, sans-serif';stc.fillText('SKIN DORADA DESBLOQUEADA',cx,90);
+  stc.fillStyle='#faf4e8';stc.font='bold 24px sans-serif';stc.fillText(characters[story.hero].name.toUpperCase()+' · RANGO '+storyRank(story.score)+' · '+story.score+' PUNTOS',cx,130);
+}
+
+// ── Bucle y paneles ──
+function stLoop(now){
+  const dt=Math.min(.05,(now-(ST.last||now))/1000);ST.last=now;ST.t+=dt;
+  if(ST.scene==='map')drawMap(dt);else if(ST.scene==='vs')drawVS(dt);else if(ST.scene==='end')drawEnding(dt);
+  if(ST.dlg.open)ST.raf=requestAnimationFrame(stLoop);
+}
+function stOpen(scene){
+  ST.scene=scene;if(!ST.dlg.open){try{ST.dlg.showModal();}catch{ST.dlg.setAttribute('open','');}ST.last=0;cancelAnimationFrame(ST.raf);ST.raf=requestAnimationFrame(stLoop);}
+}
+function stClose(){ST.scene=null;cancelAnimationFrame(ST.raf);try{ST.dlg.close();}catch{ST.dlg.removeAttribute('open');}}
+function routeCanvas(id){const c=document.createElement('canvas');c.width=80;c.height=80;goldSuppress=true;try{pixelFighter(c.getContext('2d'),id,40,76,1.35,-1,'idle',0);}finally{goldSuppress=false;}return c;}
+
+function openStoryMap(opts={}){
+  stOpen('map');ST.banner=null;
+  if(opts.advance){ST.anim={from:story.index-1,to:story.index,p:0};
+    if(story.index%3===0&&story.index<9){const ch=chapterInfo[story.index/3];ST.banner={title:'CAPÍTULO '+ch.name.split('·')[0].trim(),sub:'Fragmento '+(story.index/3)+' de 3 recuperado. '+ch.intro,col:regionCol[story.index/3][2],left:2.6};}}
+  else{ST.anim=null;if(story.index===0&&!story.history.length)ST.banner={title:chapterInfo[0].name.toUpperCase(),sub:chapterInfo[0].intro,col:regionCol[0][2],left:2.6};}
+  renderMapPanel();
+}
+function renderMapPanel(){
+  const r=characters[story.order[story.index]],boss=story.index%3===2,last=story.history[story.history.length-1];
+  const head=(last&&ST.anim?'<b>¡Victoria!</b> '+(last.bonus?'Objetivo extra cumplido <em>(+80 y ★)</em>. ':'')+'Vida, energía y vidas restauradas. ':'')+'Puntos: <b>'+story.score+'</b>.';
+  if(story.choicePending){
+    const boonTxt={guard:'Bastión: +4/s de escudo',charge:'Fervor: +20% de ulti al empezar',flow:'Fluidez: +2/s de energía'};
+    ST.panel.innerHTML='<div class="st-text">'+head+' <b>Elige tu ruta</b> y su mejora para el resto de la aventura.</div><div class="st-routes">'+story.choices.map((c,i)=>'<button class="st-route route-option" data-st-route="'+i+'"><span class="st-pic"></span><div><small>'+esc(routeRules[c.rule].label.toUpperCase())+'</small><b>'+esc(characters[c.enemy].name)+'</b><span>'+esc(routeRules[c.rule].tip)+'</span><i>'+boonTxt[c.boon]+(story.perks[c.boon]>=3?' · al máximo':'')+'</i></div></button>').join('')+'</div><div class="st-actions"><button class="secondary" id="stQuit">GUARDAR Y SALIR</button></div>';
+    ST.panel.querySelectorAll('[data-st-route]').forEach(b=>{b.querySelector('.st-pic').replaceWith(routeCanvas(story.choices[+b.dataset.stRoute].enemy));b.onclick=()=>stChooseRoute(+b.dataset.stRoute);});
+  }else{
+    ST.panel.innerHTML='<div class="st-text">'+head+' Siguiente: <b>'+esc(r.name)+'</b>'+(boss?' <em>(jefe del capítulo)</em>':'')+' · '+esc(routeRules[story.rule].label)+'. <span class="st-say">Objetivo extra: '+esc(campaignGoal())+'.</span></div><div class="st-actions"><button class="secondary" id="stQuit">GUARDAR Y SALIR</button><button class="primary" id="stFight">¡A LUCHAR! ↗</button></div>';
+    $('stFight').onclick=()=>openVS();
+  }
+  $('stQuit').onclick=()=>{saveStory();refreshStoryButton();stClose();showScreen('home');};
+  setTimeout(()=>ST.panel.querySelector('#stFight,[data-st-route]')?.focus({preventScroll:true}),50);
+}
+function stChooseRoute(i){
+  if(!story?.choicePending||!story.choices[i])return;
+  const c=story.choices[i];story.order[story.index]=c.enemy;story.rule=c.rule;story.perks[c.boon]=Math.min(3,story.perks[c.boon]+1);
+  story.choicePending=false;story.choices=[];saveStory();sound(520,.08,'triangle');openVS();
+}
+function openVS(){
+  ST.vs={start:performance.now()/1000,wait:4.2,reply:false,go:false};stOpen('vs');sound(160,.25,'sawtooth');
+  const r=characters[story.order[story.index]],h=characters[story.hero];
+  ST.panel.innerHTML='<div class="st-text"><b>'+esc(r.name)+':</b> «'+esc(rivalSay())+'»<span class="st-say" id="stHero" hidden><b>'+esc(h.name)+':</b> «'+esc(heroSay())+'»</span></div><div class="st-actions"><button class="primary" id="stGo">¡LUCHAR! ↗</button></div><div class="st-bar"><div id="stBar"></div></div>';
+  $('stGo').onclick=vsGo;setTimeout(()=>$('stGo')?.focus({preventScroll:true}),50);
+}
+function vsGo(){if(!ST.vs||ST.vs.go)return;ST.vs.go=true;stClose();startMatch();}
+ST.cv.addEventListener('click',()=>{if(ST.scene==='vs')vsGo();else if(ST.scene==='end'&&ST.t-ST.end.start>2.2&&!ST.end.opened)openChest();});
+
+function openEnding(isNew){
+  ST.end={start:ST.t,opened:0,isNew,confetti:[]};stOpen('end');
+  ST.panel.innerHTML='<div class="st-text"><b>'+esc(characters[story.hero].name)+'</b> ha recuperado los tres fragmentos y ha cerrado el Rift.</div><div class="st-actions"><button class="primary" id="stChest">ABRIR EL COFRE ✦</button></div>';
+  $('stChest').onclick=openChest;
+}
+function openChest(){
+  const en=ST.end;if(!en||en.opened)return;if(ST.t-en.start<2.2)en.start=ST.t-2.2;en.opened=ST.t;
+  for(let i=0;i<90;i++)en.confetti.push({x:600,y:420,vx:(Math.random()-.5)*900,vy:-300-Math.random()*600,r:Math.random()*6,col:['#ffe27a','#ff537e','#d9fb6b','#5fb4ff','#ffffff'][i%5]});
+  [523,659,784,1046].forEach((f,i)=>setTimeout(()=>sound(f,.18,'triangle',.05),i*110));
+  const name=characters[story.hero].name;
+  ST.panel.innerHTML='<div class="st-text"><b>Recompensa:</b> skin dorada de <b>'+esc(name)+'</b> (rango '+storyRank(story.score)+')'+(en.isNew?'':' · mejoras tu récord')+'. Su trofeo ya está en la <em>vitrina de campeones</em> del inicio. Puedes activarla o quitarla al elegir personaje.</div><div class="st-actions"><button class="secondary" id="stAgain">NUEVA AVENTURA</button><button class="primary" id="stHome">VOLVER AL INICIO</button></div>';
+  $('stHome').onclick=()=>{stClose();showScreen('home');};
+  $('stAgain').onclick=()=>{const h=story.hero;story=newStory(h);selected=[h,story.order[0]];prepareStory();openStoryMap();};
+  setTimeout(()=>$('stHome')?.focus({preventScroll:true}),50);
+}
+
+// ── Enganches con el modo historia original ──
+const _stStart=$('startButton').onclick;
+$('startButton').onclick=()=>{if(mode==='story'){prepareStory();if(story.choicePending&&!story.choices.length)makeCampaignChoices();openStoryMap();}else _stStart();};
+$('continueStory').onclick=()=>{const saved=loadStory();if(!saved)return;mode='story';story=saved;selected=[saved.hero,saved.order[saved.index]];if(story.choicePending&&!story.choices.length)makeCampaignChoices();openStoryMap();};
+const _stEnding=storyEnding;
+storyEnding=function(winner){
+  _stEnding(winner);
+  if(winner?.index!==0)return; // derrota: el panel de siempre con REINTENTAR
+  $('routeChoices').hidden=true;
+  const done=story.completed,isNew=done?grantStoryReward():false;
+  setTimeout(()=>{$('battleOverlay').hidden=true;if(done)openEnding(isNew);else openStoryMap({advance:true});},1000);
+};
+// Carteles dentro del combate: capítulo y jefe
+const _stSetup=setupCampaignBattle;
+setupCampaignBattle=function(){
+  _stSetup();if(mode!=='story'||!game)return;
+  const boss=story.index%3===2,ch=chapterInfo[Math.floor(story.index/3)];
+  game.storyCard={left:2.4,title:boss?'JEFE · '+characters[selected[1]].name.toUpperCase():'COMBATE '+(story.index+1)+' / 9',sub:ch.name.toUpperCase()+' · '+routeRules[story.rule].label.toUpperCase(),col:boss?'#ff5a6a':regionCol[Math.floor(story.index/3)][2]};
+};
+const _stDrawGame=drawGame;
+drawGame=function(){
+  _stDrawGame();const c=game?.storyCard;if(!c||c.left<=0)return;
+  const k=Math.min(1,(2.4-c.left)*4,c.left*3);ctx.save();ctx.globalAlpha=k;ctx.fillStyle='#000000aa';ctx.fillRect(0,150,1200,110);
+  ctx.textAlign='center';ctx.fillStyle=c.col;ctx.font='bold 54px Impact, sans-serif';ctx.fillText(c.title,600,212);ctx.fillStyle='#faf4e8';ctx.font='bold 18px sans-serif';ctx.fillText(c.sub,600,242);ctx.restore();
+};
+const _stUpdate=update;
+update=function(dt){_stUpdate(dt);if(game?.storyCard&&game.storyCard.left>0)game.storyCard.left-=dt;};
+
+// ── Vitrina de campeones (inicio) y skin dorada al elegir personaje ──
+$('continueStory').insertAdjacentHTML('afterend','<section id="hallOfFame"><h2>VITRINA DE CAMPEONES</h2><div class="hof-list" id="hofList"></div></section>');
+function renderHallOfFame(){
+  const list=$('hofList');if(!list)return;const names=Object.keys(rewards.gold);
+  if(!names.length){list.innerHTML='<p class="hof-empty">Termina el modo historia para ganar la skin dorada de tu luchador y su trofeo.</p>';return;}
+  list.innerHTML=names.map(n=>'<div class="hof-card"><canvas width="120" height="96"></canvas><b>'+esc(n)+'</b><small>RANGO '+esc(rewards.gold[n].rank)+' · '+(rewards.gold[n].wins||1)+' '+((rewards.gold[n].wins||1)>1?'victorias':'victoria')+'</small></div>').join('');
+  list.querySelectorAll('canvas').forEach((c,i)=>{const id=characters.findIndex(x=>x.name===names[i]);if(id<0)return;const x=c.getContext('2d');x.fillStyle='#ffe27a22';x.beginPath();x.arc(60,60,40,0,Math.PI*2);x.fill();const m=animeModels[names[i]];
+    if(m){animeModels[names[i]]=[...GOLD,...m.slice(3)];}try{_goldPixelFighter(x,id,60,92,1.5,1,'idle',0);}finally{if(m)animeModels[names[i]]=m;}});
+}
+renderHallOfFame();
+document.querySelector('.battle-config')?.insertAdjacentHTML('beforebegin','<button id="goldToggle" class="secondary" hidden></button>');
+function updateGoldToggle(){
+  const b=$('goldToggle');if(!b)return;const name=characters[selected[0]]?.name;b.hidden=!hasGold(name);
+  if(!b.hidden)b.textContent='✦ SKIN DORADA DE '+name.toUpperCase()+': '+(goldOn(name)?'ACTIVADA':'DESACTIVADA');
+}
+$('goldToggle').onclick=()=>{const name=characters[selected[0]].name;rewards.equipped[name]=!goldOn(name);saveRewards();renderSelection();sound(goldOn(name)?660:330);};
+const _stRender=renderSelection;
+renderSelection=function(){
+  _stRender();updateGoldToggle();
+  document.querySelectorAll('.roster-card').forEach(b=>{const n=characters[+b.dataset.character]?.name;if(hasGold(n)&&!b.querySelector('.gold-mark'))b.insertAdjacentHTML('beforeend','<span class="gold-mark">✦</span>');});
+};
+const _stShow=showScreen;
+showScreen=function(name,...a){const r=_stShow(name,...a);if(name==='home')renderHallOfFame();return r;};
+// Textos del menú
+document.querySelector('[data-mode="story"] p')&&(document.querySelector('[data-mode="story"] p').textContent='Mapa de aventura, jefes y una recompensa dorada al final.');
+$('storyRules')&&($('storyRules').textContent='Tres capítulos y nueve encuentros en un mapa. Cada rival se presenta antes del combate, eliges rutas con reglas y mejoras, y cada capítulo acaba con un jefe. Si cierras el Rift, ganas la skin dorada de tu luchador y su trofeo en la vitrina. El progreso se guarda solo.');
 </script>
 </body>
 </html>
