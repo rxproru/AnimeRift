@@ -3824,9 +3824,9 @@ let updatePad=()=>{};
     fb.hidden = !form;
     if (form) {
       const cd = Math.max(0, (mine.formReady || 0) - game.time);
-      fb.style.setProperty('--form', form.darkAura ? '#b48cff' : form.aura);
+      fb.style.setProperty('--form', form.armorSuit ? '#5ef08a' : form.darkAura ? '#b48cff' : form.aura);
       fb.style.setProperty('--charge', (mine.form ? 100 * mine.form.left / mine.form.total : cd > 0 ? 100 * (1 - cd / FORM_COOLDOWN) : mine.energy) + '%');
-      const label = mine.form ? Math.ceil(mine.form.left) + 's' : cd > 0 ? Math.ceil(cd) + 's' : 'FORMA';
+      const label = mine.form ? Math.ceil(mine.form.left) + 's' : cd > 0 ? Math.ceil(cd) + 's' : form.armorSuit ? 'ARMADURA' : 'FORMA';
       if (fb.textContent !== label) fb.textContent = label;
       fb.classList.toggle('ready', canTransform(mine));
     }
@@ -4324,10 +4324,10 @@ drawHud=function(f){
   ctx.fillStyle='#181727';ctx.fillRect(x-12,y,322,23);ctx.fillStyle='#4d4260';ctx.fillRect(x,y+5,150,7);
   const cd=Math.max(0,(f.formReady||0)-game.time);
   let fill,label,col;const W=T.partner?'COMPAÑERO':T.armorSuit?'ARMADURA':'FORMA';
-  if(f.form){fill=f.form.left/f.form.total;label=W+(T.partner?' ':' ACTIVA ')+Math.ceil(f.form.left)+'s';col=T.aura;}
+  if(f.form){fill=f.form.left/f.form.total;label=W+(T.partner?' ':T.armorSuit?' EQUIPADA ':' ACTIVA ')+Math.ceil(f.form.left)+'s';col=T.armorSuit?'#5ef08a':T.aura;}
   else if(cd>0){fill=1-cd/FORM_COOLDOWN;label=W+' EN '+Math.ceil(cd)+'s';col='#6d6182';}
-  else{fill=f.energy/100;label=f.energy>=100?W+' · '+formKeys(f):W+' '+Math.floor(f.energy)+'%';col=f.energy>=100?T.aura:'#8f7fb0';}
-  ctx.fillStyle=col;ctx.fillRect(x,y+5,150*fill,7);text(label,x+285,y+15,11,f.form||f.energy>=100&&cd<=0?'#fff0c8':'#c8afe7','right');
+  else{fill=f.energy/100;label=f.energy>=100?W+' · '+formKeys(f):W+' '+Math.floor(f.energy)+'%';col=f.energy>=100?(T.armorSuit?'#5ef08a':T.aura):T.armorSuit?'#3f9a60':'#8f7fb0';}
+  ctx.fillStyle=col;ctx.fillRect(x,y+5,150*fill,7);text(label,x+285,y+15,11,T.armorSuit?'#7dffa6':f.form||f.energy>=100&&cd<=0?'#fff0c8':'#c8afe7','right');
 };
 function formKeys(f){if(document.body.classList.contains('touch'))return 'ESCUDO+ESP.';const k=controls[typeof onlineControlIndex==='function'?onlineControlIndex(f.index):f.index];return keyName(k.shield)+'+'+keyName(k.special);}
 function formEye(d,col,x1=-2,x2=6){d.glow(col,10,()=>{d.rect(x1,-40,2,2,col);d.rect(x2,-40,2,2,col);});}
@@ -6276,6 +6276,7 @@ function finderMatch(c,deep){
   const ty=finderType(c);
   if(finder.type==='form'&&ty!=='form')return false;
   if(finder.type==='duo'&&ty!=='duo')return false;
+  if(finder.type==='armor'&&ty!=='armor')return false;
   if(finder.type==='ulti'&&!(typeof ultimates!=='undefined'&&ultimates[c.name]))return false;
   if(!finder.q)return true;const q=finderNorm(finder.q);
   const basic=[c.name,c.series,transforms[c.name]?.partner?.name];
@@ -6287,7 +6288,7 @@ function buildFinder(){
   const box=document.createElement('div');box.id='finder';box.className='finder';
   box.innerHTML='<input id="finderQ" type="search" placeholder="Buscar luchador, serie o técnica…" aria-label="Buscar luchador" autocomplete="off">'+
     '<select id="finderSeries" aria-label="Filtrar por serie"><option value="">Todas las series</option>'+series.map(s=>'<option>'+s+'</option>').join('')+'</select>'+
-    '<div class="finder-chips" role="group" aria-label="Tipo de luchador">'+[['all','Todos'],['form','Con forma'],['duo','Con compañero'],['ulti','Con ulti']].map(([v,l])=>'<button type="button" data-ftype="'+v+'" aria-pressed="'+(finder.type===v)+'">'+l+'</button>').join('')+'</div>'+
+    '<div class="finder-chips" role="group" aria-label="Tipo de luchador">'+[['all','Todos'],['form','Con forma'],['duo','Con compañero'],['armor','Con armadura'],['ulti','Con ulti']].map(([v,l])=>'<button type="button" data-ftype="'+v+'" aria-pressed="'+(finder.type===v)+'">'+l+'</button>').join('')+'</div>'+
     '<button type="button" class="finder-random" id="finderRandom">🎲 ALEATORIO</button><span class="finder-count" id="finderCount"></span>';
   roster.parentElement.insertBefore(box,roster);
   $('finderQ').oninput=e=>{finder.q=e.target.value;applyFinder();};
@@ -6300,7 +6301,7 @@ function applyFinder(){
   const cards=[...document.querySelectorAll('#roster .roster-card')];let n=0;
   const deep=!characters.some(c=>finderMatch(c,false));
   for(const b of cards){const c=characters[Number(b.dataset.character)];if(!c)continue;const ok=finderMatch(c,deep);b.hidden=!ok;if(ok)n++;
-    if(!b.querySelector('.roster-tag')){const ty=finderType(c);if(ty){const s=document.createElement('span');s.className='roster-tag'+(ty==='duo'?' duo':'');s.textContent=ty==='duo'?'DÚO':'FORMA';b.appendChild(s);}}
+    if(!b.querySelector('.roster-tag')){const ty=finderType(c);if(ty){const s=document.createElement('span');s.className='roster-tag'+(ty==='duo'?' duo':ty==='armor'?' armor':'');s.textContent=ty==='duo'?'DÚO':ty==='armor'?'ARMADURA':'FORMA';b.appendChild(s);}}
     const nameEl=b.querySelector('b');if(nameEl){const q=finder.q.trim();const i=q?finderNorm(c.name).indexOf(finderNorm(q)):-1;nameEl.innerHTML=i>=0?c.name.slice(0,i)+'<mark>'+c.name.slice(i,i+q.length)+'</mark>'+c.name.slice(i+q.length):c.name;}}
   let empty=$('finderEmpty');if(!n){if(!empty){empty=document.createElement('p');empty.id='finderEmpty';empty.className='finder-empty';$('roster').appendChild(empty);}empty.textContent='Ningún luchador coincide con «'+finder.q+'». Prueba con otro nombre o quita los filtros.';}else empty?.remove();
   const cnt=$('finderCount');if(cnt)cnt.textContent=n===characters.length?characters.length+' LUCHADORES':n+' DE '+characters.length;
@@ -7480,6 +7481,66 @@ function formKind(name){const T=transforms[name];if(!T)return null;return T.armo
 const _armRender=renderSelection;
 renderSelection=function(...a){const r=_armRender(...a);['playerPreview','enemyPreview'].forEach((id,i)=>{const el=$(id),c=characters[selected[i]];if(!el||!c)return;el.querySelector('.kind-badge')?.remove();const k=formKind(c.name);if(!k)return;
   const b=document.createElement('span');b.className='kind-badge '+k[0];b.textContent=k[1];const h=el.querySelector('h2');h?h.after(b):el.prepend(b);});return r;};
+</script>
+<style>
+.roster-tag.armor{background:#5ef08a;color:#0c1a12}
+.kind-badge.k-armor{background:#5ef08a!important}
+</style>
+<script>
+// ===== ARMADURAS: etiqueta verde y especiales espectaculares =====
+const ARMOR_GREEN='#5ef08a';
+finderType=function(c){const T=transforms[c.name];return T?(T.armorSuit?'armor':T.partner?'duo':'form'):'';};
+Object.assign(formArts,{
+  aBurst(e,p,r){ctx.save();FX.fade(e,p,.35);ctx.globalCompositeOperation='lighter';const R=r*(.35+p*1.2);
+    FX.ring(0,0,R,e.color,7*(1-p)+1);FX.ring(0,0,R*.72,e.color2,3);FX.rays(12,R*.45,R*1.05,e.color2,2,e.age*3);
+    ctx.save();ctx.translate(0,48);ctx.scale(1,.24);FX.ring(0,0,r*.95,e.color2,5);FX.ring(0,0,r*.72,e.color,3);
+    for(let i=0;i<8;i++){const a=i*Math.PI/4+e.age*2.5;ctx.fillStyle=e.color2;ctx.fillRect(Math.cos(a)*r*.84-5,Math.sin(a)*r*.84-5,10,10);}ctx.restore();
+    for(let i=0;i<7;i++){const x=(i-3)*20,h=150*(1-p)*(.6+.4*Math.sin(i*2.1));ctx.fillStyle=e.color2+'77';ctx.fillRect(x-2,48-h,4,h);}ctx.restore();},
+  aImpact(e,p,r){ctx.save();ctx.globalCompositeOperation='lighter';const q=Math.min(1,e.age/.05);ctx.globalAlpha=Math.max(0,1-p);
+    ctx.fillStyle=vRad(ctx,0,0,r*.65,[[0,'#ffffff'],[.3,e.color],[1,e.color+'00']]);ctx.beginPath();ctx.arc(0,0,r*.65*(.5+p),0,Math.PI*2);ctx.fill();
+    FX.rays(16,r*.15,r*(.55+p*.7),'#ffffff',3,e.seed||0);FX.ring(0,0,r*(.2+p*.95),e.color2,6*(1-p)+1);
+    ctx.fillStyle='#ffffff';ctx.fillRect(-r*q,-2,r*2*q,4);ctx.fillRect(-2,-r*.6*q,4,r*1.2*q);ctx.restore();},
+  aForge(e,p,r){ctx.save();const q=Math.min(1,e.age/.42);ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<16;i++){const a=i*2.4+(e.seed||0),d=(1-q)*(170+(i%3)*45);ctx.save();ctx.translate(Math.cos(a)*d,Math.sin(a)*d*.8);ctx.rotate(a+q*4);ctx.globalAlpha=.95*(1-Math.max(0,p-.6)/.4);
+      ctx.fillStyle=i%2?e.color:e.color2;ctx.fillRect(-10,-6,20,12);ctx.fillStyle='#ffffff';ctx.fillRect(-10,-6,20,2);ctx.restore();}
+    if(q>=1){const k=(e.age-.42)/.35;ctx.globalAlpha=Math.max(0,1-k);FX.ring(0,0,40+k*230,e.color2,7);FX.ring(0,0,20+k*150,'#ffffff',3);
+      ctx.fillStyle=vRad(ctx,0,0,100,[[0,'#ffffff'],[1,e.color2+'00']]);ctx.beginPath();ctx.arc(0,0,100,0,Math.PI*2);ctx.fill();}ctx.restore();}
+});
+// copia brillante más grande de cada efecto de armadura (eco)
+for(const k of Object.keys(ARMOR_FX)){const orig=formArts[k];formArts[k]=function(e,p,r){if(!e.ghost)return orig(e,p,r);ctx.save();ctx.globalAlpha*=.38;ctx.globalCompositeOperation='lighter';orig(e,p,r);ctx.restore();};}
+const ECHO_KEYS=['art','x','y','vx','vy','face','rot','rift','skull','count','fist','lighter','fire','follow','front','delay','color','color2','direction'];
+function armorImpact(f,t,T,big){identityEffect(f,'aImpact',{x:t.x,y:t.y-50,width:big?280:150,height:big?280:150,duration:big?.45:.25,color:T.aura,color2:ARMOR_GREEN,energyShot:false,seed:Math.random()*3});
+  particles(t.x,t.y-50,ARMOR_GREEN,big?22:8);particles(t.x,t.y-50,'#ffffff',big?10:4);if(big){game.hitstop=Math.max(game.hitstop||0,.08);game.shake=Math.max(game.shake||0,.32);}}
+const ARM_CALL=[];
+function armorSpectacle(T,k,fn){return c=>{const f=c.f,t=c.t||game.fighters[1-f.index],n0=game.effects.length;
+  ARM_CALL.push({side:f.index,name:T.names[k],who:characters[f.id].name,color:T.aura,t:game.time});
+  identityEffect(f,'aBurst',{follow:true,width:230,height:230,duration:.5,color:T.aura,color2:ARMOR_GREEN,energyShot:false});
+  game.shake=Math.max(game.shake||0,.18);sound(90,.25,'sawtooth');
+  const r=fn(c);
+  for(const e of game.effects.slice(n0)){if(e.owner!==f.index||!(e.damage>0)||e.ghost)continue;
+    const o={};for(const key of ECHO_KEYS)if(e[key]!==undefined)o[key]=e[key];
+    identityEffect(f,e.art,{...o,ghost:true,damage:0,energyShot:false,width:e.width*1.35,height:e.height*1.25,duration:e.life+.05});
+    const oc=e.onConnect,big=!e.barrage||e.finisher;e.onConnect=x=>{oc?.(x);armorImpact(f,t,T,big);};}
+  return r;};}
+Object.values(transforms).forEach(T=>{if(!T.armorSuit||T.__spect)return;T.__spect=true;T.kit=T.kit.map((fn,k)=>armorSpectacle(T,k,fn));
+  // aura permanente: runa verde en el suelo y chispas que suben
+  const ub=T.back;T.back=(d,f)=>{const t=game.time,[x,y]=d.P(0,0);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.55;ctx.translate(x,y);ctx.scale(1,.22);
+    FX.ring(0,0,46+Math.sin(t*4)*3,ARMOR_GREEN,3);FX.ring(0,0,34,T.aura,2);ctx.restore();ctx.save();ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<5;i++){const q=(t*.9+i/5)%1,[px,py]=d.P(Math.sin(i*3.1+t)*16,-q*80);ctx.globalAlpha=(1-q)*.8;ctx.fillStyle=i%2?ARMOR_GREEN:T.aura;ctx.fillRect(px-2,py-2,4,4);}ctx.restore();ub?.(d,f);};});
+// montaje de la armadura al activarla
+const _armStart=startTransform;
+startTransform=function(f,...a){const r=_armStart(f,...a);const T=formOf(f);if(T&&T.armorSuit){identityEffect(f,'aForge',{follow:true,width:240,height:240,duration:.8,color:T.aura,color2:ARMOR_GREEN,energyShot:false,seed:Math.random()*6});
+  game.shake=Math.max(game.shake||0,.3);game.messages.push({text:'¡ARMADURA!',x:f.x,y:f.y-185,life:1.3,color:ARMOR_GREEN});
+  ARM_CALL.push({side:f.index,name:T.name,who:characters[f.id].name,color:T.aura,t:game.time,equip:true});}return r;};
+// rótulo del especial (cut-in)
+function drawArmorCutIn(c,age){const left=c.side===0,slide=1-Math.pow(1-Math.min(1,age/.14),3),out=Math.max(0,(age-.72)/.2),W=500,H=60,y=158;
+  ctx.save();ctx.globalAlpha=1-out;ctx.translate(left?-W+W*slide:1200-W*slide,y);ctx.transform(1,0,-.22,1,0,0);
+  ctx.fillStyle='#0a0f0ce8';ctx.fillRect(0,0,W,H);ctx.fillStyle=c.color;ctx.fillRect(0,0,W,4);ctx.fillStyle=ARMOR_GREEN;ctx.fillRect(0,H-4,W,4);ctx.fillRect(left?W-12:0,0,12,H);
+  ctx.globalAlpha*=.25;for(let i=0;i<9;i++){const lx=((i*67+age*900)%W);ctx.fillRect(left?lx:W-lx,10+i*5,40,2);}ctx.globalAlpha=1-out;
+  const tx=left?26:W-26,al=left?'left':'right';text((c.equip?'ARMADURA EQUIPADA · ':'ARMADURA · ')+c.who.toUpperCase(),tx,22,11,ARMOR_GREEN,al);text(c.name.toUpperCase(),tx,48,c.name.length>24?20:24,'#ffffff',al);ctx.restore();}
+const _armDraw=drawGame;
+drawGame=function(...a){const r=_armDraw(...a);if(game&&ARM_CALL.length){for(let i=ARM_CALL.length-1;i>=0;i--){const c=ARM_CALL[i],age=game.time-c.t;if(age>.92||age<0){ARM_CALL.splice(i,1);continue;}}
+  const last=[null,null];for(const c of ARM_CALL)last[c.side]=c;for(const c of last)if(c)drawArmorCutIn(c,game.time-c.t);}return r;};
 </script>
 </body>
 </html>
