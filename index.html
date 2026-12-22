@@ -7509,20 +7509,21 @@ Object.assign(formArts,{
 // copia brillante más grande de cada efecto de armadura (eco)
 for(const k of Object.keys(ARMOR_FX)){const orig=formArts[k];formArts[k]=function(e,p,r){if(!e.ghost)return orig(e,p,r);ctx.save();ctx.globalAlpha*=.38;ctx.globalCompositeOperation='lighter';orig(e,p,r);ctx.restore();};}
 const ECHO_KEYS=['art','x','y','vx','vy','face','rot','rift','skull','count','fist','lighter','fire','follow','front','delay','color','color2','direction'];
-function armorImpact(f,t,T,big){identityEffect(f,'aImpact',{x:t.x,y:t.y-50,width:big?280:150,height:big?280:150,duration:big?.45:.25,color:T.aura,color2:ARMOR_GREEN,energyShot:false,seed:Math.random()*3});
-  particles(t.x,t.y-50,ARMOR_GREEN,big?22:8);particles(t.x,t.y-50,'#ffffff',big?10:4);if(big){game.hitstop=Math.max(game.hitstop||0,.08);game.shake=Math.max(game.shake||0,.32);}}
+function armorImpact(f,t,T,big,acc=ARMOR_GREEN){identityEffect(f,'aImpact',{x:t.x,y:t.y-50,width:big?280:150,height:big?280:150,duration:big?.45:.25,color:T.aura,color2:acc,energyShot:false,seed:Math.random()*3});
+  particles(t.x,t.y-50,acc,big?22:8);particles(t.x,t.y-50,'#ffffff',big?10:4);if(big){game.hitstop=Math.max(game.hitstop||0,.08);game.shake=Math.max(game.shake||0,.32);}}
 const ARM_CALL=[];
-function armorSpectacle(T,k,fn){return c=>{const f=c.f,t=c.t||game.fighters[1-f.index],n0=game.effects.length;
-  ARM_CALL.push({side:f.index,name:T.names[k],who:characters[f.id].name,color:T.aura,t:game.time});
-  identityEffect(f,'aBurst',{follow:true,width:230,height:230,duration:.5,color:T.aura,color2:ARMOR_GREEN,energyShot:false});
+function armorSpectacle(T,k,fn,base){return c=>{const f=c.f,t=c.t||game.fighters[1-f.index],n0=game.effects.length,ch=characters[f.id],acc=base?(T.suit?.hi||'#ffffff'):ARMOR_GREEN;
+  ARM_CALL.push({side:f.index,name:base?((ch.special||[])[k]||''):T.names[k],who:ch.name,color:T.aura,accent:base?T.aura:ARMOR_GREEN,base,t:game.time});
+  identityEffect(f,'aBurst',{follow:true,width:base?190:230,height:base?190:230,duration:.5,color:T.aura,color2:acc,energyShot:false});
   game.shake=Math.max(game.shake||0,.18);sound(90,.25,'sawtooth');
   const r=fn(c);
   for(const e of game.effects.slice(n0)){if(e.owner!==f.index||!(e.damage>0)||e.ghost)continue;
     const o={};for(const key of ECHO_KEYS)if(e[key]!==undefined)o[key]=e[key];
     identityEffect(f,e.art,{...o,ghost:true,damage:0,energyShot:false,width:e.width*1.35,height:e.height*1.25,duration:e.life+.05});
-    const oc=e.onConnect,big=!e.barrage||e.finisher;e.onConnect=x=>{oc?.(x);armorImpact(f,t,T,big);};}
+    const oc=e.onConnect,big=!e.barrage||e.finisher;e.onConnect=x=>{oc?.(x);armorImpact(f,t,T,big,acc);};}
   return r;};}
 Object.values(transforms).forEach(T=>{if(!T.armorSuit||T.__spect)return;T.__spect=true;T.kit=T.kit.map((fn,k)=>armorSpectacle(T,k,fn));
+  const nm=Object.keys(transforms).find(n=>transforms[n]===T),bk=canonKits[nm];if(bk)canonKits[nm]=bk.map((fn,k)=>fn?armorSpectacle(T,k,fn,true):fn);
   // aura permanente: runa verde en el suelo y chispas que suben
   const ub=T.back;T.back=(d,f)=>{const t=game.time,[x,y]=d.P(0,0);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.55;ctx.translate(x,y);ctx.scale(1,.22);
     FX.ring(0,0,46+Math.sin(t*4)*3,ARMOR_GREEN,3);FX.ring(0,0,34,T.aura,2);ctx.restore();ctx.save();ctx.globalCompositeOperation='lighter';
@@ -7535,9 +7536,9 @@ startTransform=function(f,...a){const r=_armStart(f,...a);const T=formOf(f);if(T
 // rótulo del especial (cut-in)
 function drawArmorCutIn(c,age){const left=c.side===0,slide=1-Math.pow(1-Math.min(1,age/.14),3),out=Math.max(0,(age-.72)/.2),W=500,H=60,y=158;
   ctx.save();ctx.globalAlpha=1-out;ctx.translate(left?-W+W*slide:1200-W*slide,y);ctx.transform(1,0,-.22,1,0,0);
-  ctx.fillStyle='#0a0f0ce8';ctx.fillRect(0,0,W,H);ctx.fillStyle=c.color;ctx.fillRect(0,0,W,4);ctx.fillStyle=ARMOR_GREEN;ctx.fillRect(0,H-4,W,4);ctx.fillRect(left?W-12:0,0,12,H);
+  ctx.fillStyle='#0a0f0ce8';ctx.fillRect(0,0,W,H);ctx.fillStyle=c.color;ctx.fillRect(0,0,W,4);ctx.fillStyle=c.accent||ARMOR_GREEN;ctx.fillRect(0,H-4,W,4);ctx.fillRect(left?W-12:0,0,12,H);
   ctx.globalAlpha*=.25;for(let i=0;i<9;i++){const lx=((i*67+age*900)%W);ctx.fillRect(left?lx:W-lx,10+i*5,40,2);}ctx.globalAlpha=1-out;
-  const tx=left?26:W-26,al=left?'left':'right';text((c.equip?'ARMADURA EQUIPADA · ':'ARMADURA · ')+c.who.toUpperCase(),tx,22,11,ARMOR_GREEN,al);text(c.name.toUpperCase(),tx,48,c.name.length>24?20:24,'#ffffff',al);ctx.restore();}
+  const tx=left?26:W-26,al=left?'left':'right';text((c.equip?'ARMADURA EQUIPADA · ':c.base?'ESPECIAL · ':'ARMADURA · ')+c.who.toUpperCase(),tx,22,11,c.accent||ARMOR_GREEN,al);text(c.name.toUpperCase(),tx,48,c.name.length>24?20:24,'#ffffff',al);ctx.restore();}
 const _armDraw=drawGame;
 drawGame=function(...a){const r=_armDraw(...a);if(game&&ARM_CALL.length){for(let i=ARM_CALL.length-1;i>=0;i--){const c=ARM_CALL[i],age=game.time-c.t;if(age>.92||age<0){ARM_CALL.splice(i,1);continue;}}
   const last=[null,null];for(const c of ARM_CALL)last[c.side]=c;for(const c of last)if(c)drawArmorCutIn(c,game.time-c.t);}return r;};
