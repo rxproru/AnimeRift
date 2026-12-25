@@ -7915,6 +7915,125 @@ const FORM_KITS={
 Object.entries(FORM_KITS).forEach(([n,{names,kit}])=>{const T=transforms[n];if(!T)return;T.names=names;const P={aura:T.aura,suit:{hi:'#ffffff'},names};T.kit=kit.map((fn,k)=>armorSpectacle(P,k,fn,'form'));
   const c=characters.find(c=>c.name===n);if(c&&c.tips){const i=c.tips.findIndex(x=>x.startsWith('FORMA'));if(i>=0)c.tips[i]=c.tips[i].replace(/:.*$/,': '+names.join(' · ')+'.');}});
 </script>
+<script>
+// ===== Salto en la forma de Yuno: el tick marcaba los saltos como gastados; ahora vuela con 5 saltos =====
+{const T=transforms['Yuno'];if(T){T.tick=null;T.jumps=5;}}
+{const _ps=powerStat;powerStat=function(f,name,fb){const v=_ps(f,name,fb);if(name!=='jumps')return v;const T=formOf(f);return T&&T.jumps?Math.max(v||2,T.jumps):v;};}
+
+// ===== Descripciones que no encajaban =====
+Object.entries(transforms).forEach(([n,T])=>{const c=characters.find(c=>c.name===n);if(!c||!T.name)return;
+  c.form=((T.armorSuit&&!/^armadura/i.test(T.name)?'ARMADURA · ':T.partner?'COMPAÑERO · ':'')+T.name).toUpperCase();});
+const NEW_TIPS={
+  'Yuta':['INVOCADOR','Rika pelea a su lado: zarpazos gigantes de cerca y habla maldita a distancia.'],
+  'Yuno':['HOSTIGADOR','Dispara su arco de fuego desde lejos y castiga con estrellas a quien se quede quieto.'],
+  'Femto':['CONTROL','Atrae al rival con el espacio deformado y lo remata con el Eclipse.'],
+  'Skull Knight':['DUELISTA','Brechas a media distancia, el corcel para escapar y el escudo para castigar ataques.'],
+  'Administrator':['HECHICERA','Recita System Calls: flechas de luz a distancia y hielo para congelar al rival.'],
+  'Furuta':['ASESINO','El kagune rinkaku le da mucho alcance: estocadas largas y tentáculos que brotan del suelo.'],
+  'Muzan':['ASESINO','Látigos de carne a media distancia; las fauces castigan y le devuelven vida.'],
+  'Aizen':['TÉCNICO','Kurohitsugi a distancia y Kyōka Suigetsu para convertir cualquier golpe en un contraataque.'],
+  'Imu':['CONTROL','Lanzas de sombra a distancia y el ojo del dominio bajo el rival.'],
+  'Garou':['DUELISTA','Artes marciales del agua que fluye: ráfagas de cerca y un contraataque que desvía golpes.'],
+  'Gabriel Miller':['ASESINO','Estocadas del vacío y un vórtice que roba vida al rival.'],
+  'Lara Tybur':['CONTROL','Martillo de cristal de cerca y púas del suelo para cortar el paso.'],
+  'Netero':['DUELISTA','Las palmas del Guanyin salen antes de que el rival reaccione; Gratitud lo hace intocable.'],
+  'All For One':['ARTILLERÍA','Cañones de dones que empujan lejos y robo de energía para cargar antes la armadura.'],
+  'Eto':['ARTILLERÍA','Ráfagas de cristales ukaku a distancia y zarpazos del kagune de cerca.'],
+  'Antares':['ARTILLERÍA','Alientos de fuego en línea recta y columnas de llamas bajo el rival.'],
+  'Ymir Fritz':['CONTROL','Raíces de los Caminos por el suelo y muros endurecidos para protegerse.']
+};
+Object.entries(NEW_TIPS).forEach(([n,[role,tip]])=>{const i=characters.findIndex(c=>c.name===n);if(i>=0&&combatProfiles[i]){combatProfiles[i].role=role;combatProfiles[i].tip=tip;}});
+
+// ===== Aspecto más fiel al anime (los 9) =====
+const BASE_MODEL={};
+{const set=(n,m)=>{animeModels[n]=m;};
+  set('Aizen',['#5a4032','#ece8ee','#2a2530','coat',10]);
+  set('Muzan',['#141016','#1c1820','#a94156','coat',10]);
+  set('Furuta',['#17151c','#1e1c24','#b0aab4','coat',10]);
+  ['Yuta','Yuno','Femto','Skull Knight','Administrator','Furuta','Muzan','Aizen','Imu'].forEach(n=>BASE_MODEL[n]=animeModels[n]);}
+let LG=null;
+const LOOK={
+  'Yuta'(r,box,t){const H='#1b1a22';r(-9,-52,19,6,H);r(-6,-55,3,3,H);r(0,-56,4,4,H);r(6,-54,3,3,H);r(-9,-47,5,9,H);r(-3,-47,4,4,H);r(2,-47,5,3,H);r(7,-46,3,6,H);
+    r(-4,-40,4,2,'#f7efdf');r(4,-40,4,2,'#f7efdf');r(-2,-40,2,2,'#2a2338');r(6,-40,2,2,'#2a2338');r(3,-38,6,1,'#c79a86');r(-5,-38,5,1,'#c79a86');
+    r(-6,-34,13,3,'#f6f2ec');r(0,-31,1,16,'#bdb6ad');r(-9,-17,18,2,'#2a2632');
+    for(let j=0;j<8;j++)r(-13+j,-38+j*4,3,4,'#2a2632');r(-15,-45,3,8,'#6a4a32');r(-16,-38,5,2,'#c9b27a');},
+  'Yuno'(r,box,t){const H='#1b1a24';r(-10,-56,21,10,H);r(-8,-59,4,4,H);r(-2,-60,4,5,H);r(4,-58,4,3,H);r(-11,-49,4,10,H);r(8,-49,3,8,H);r(-2,-47,4,5,H);r(3,-47,4,3,H);
+    r(-4,-40,4,2,'#f7efdf');r(4,-40,4,2,'#f7efdf');r(-2,-40,2,2,'#a8743a');r(6,-40,2,2,'#a8743a');
+    r(-2,-31,4,3,'#e8c860');r(-10,-33,3,3,'#e8c860');
+    const b=Math.sin(t*3)*2;LG.save();LG.shadowColor='#7fffb0';LG.shadowBlur=8;box(-26,-42+b,9,11,'#2f5a3a','#13261a');r(-24,-40+b,5,1,'#e8c860');r(-23,-37+b,2,2,'#7fffb0');r(-21,-37+b,2,2,'#7fffb0');r(-23,-35+b,2,2,'#7fffb0');r(-21,-35+b,2,2,'#7fffb0');LG.restore();},
+  'Femto'(r,box,t){const sw=Math.round(Math.sin(t*3)*2);for(let j=0;j<4;j++)r(-15-j*2+sw*(j%2),-50+j*4,6,30-j*4,'#120e16');
+    box(-9,-56,18,18,'#24202c','#0c0a10');r(-9,-58,14,3,'#3a3448');r(-4,-61,6,3,'#3a3448');r(9,-48,6,5,'#24202c');r(14,-46,4,3,'#24202c');r(17,-45,2,2,'#24202c');
+    r(1,-47,8,2,'#0c0a10');r(3,-47,4,1,'#c83a4a');r(1,-41,8,4,'#efe4da');r(3,-39,4,1,'#b08a80');
+    box(-10,-33,20,19,'#1e1a24','#0c0a10');for(let j=0;j<5;j++)r(-8+j*4,-31,1,15,'#3a3448');r(-6,-28,12,2,'#4a4258');},
+  'Skull Knight'(r,box,t){r(-16,-34,5,31,'#7a1a1a');r(-16,-34,2,31,'#a02a2a');
+    for(let i=0;i<5;i++)r(-9+i*4,-58-(i%2)*3,2,6+(i%2)*3,'#e0dcc4');r(-10,-53,22,2,'#b8b49c');
+    LG.save();LG.shadowColor='#ffcc40';LG.shadowBlur=6;r(-5,-44,2,2,'#ffcc40');r(6,-44,2,2,'#ffcc40');LG.restore();
+    box(-12,-33,24,19,'#3a3f46','#15171e');r(-10,-31,20,2,'#5a606a');for(let j=0;j<3;j++)r(-8,-27+j*4,16,1,'#22262c');r(-3,-29,6,6,'#d3d0b9');r(-2,-27,1,1,'#15171e');r(1,-27,1,1,'#15171e');
+    LG.fillStyle='#3a3f4a';LG.beginPath();LG.arc(-15,-22,8,0,Math.PI*2);LG.fill();LG.strokeStyle='#a8b0bc';LG.lineWidth=1.2;LG.stroke();r(-17,-25,4,4,'#d3d0b9');r(-16,-24,1,1,'#15171e');r(-14,-24,1,1,'#15171e');},
+  'Administrator'(r,box,t){const H='#e2dcf0',S='#b8acd4';r(-10,-56,21,8,H);r(-12,-50,5,50,H);r(8,-50,5,46,H);r(-11,-50,2,48,'#ffffff55');r(-13,-30,2,28,S);r(12,-30,2,26,S);
+    r(-8,-48,17,4,H);r(-7,-45,3,4,H);r(6,-45,3,4,H);
+    r(-4,-40,4,2,'#ffffff');r(4,-40,4,2,'#ffffff');r(-2,-40,2,2,'#a89cc8');r(6,-40,2,2,'#a89cc8');r(6,-40,1,1,'#ffffff');
+    r(-7,-32,15,17,'#f6f2fb');r(-7,-32,15,1,'#d4bcff');r(-1,-31,2,15,'#e4dcf4');r(-8,-16,17,2,'#d4bcff');},
+  'Furuta'(r,box,t){const H='#17151c';r(-8,-52,18,6,H);r(-9,-47,10,4,H);r(-9,-46,3,11,H);r(6,-47,4,7,H);r(1,-46,3,2,H);
+    r(-4,-40,4,2,'#f7efdf');r(4,-40,4,2,'#141218');r(-2,-40,2,2,'#3a2a2a');r(6,-40,2,2,'#ff2a3a');r(8,-37,1,1,'#3a2228');r(3,-36,4,1,'#8a5a50');r(6,-37,1,1,'#8a5a50');
+    r(-3,-33,7,13,'#f0ece6');r(-3,-33,7,2,'#141218');r(-1,-34,3,3,'#141218');r(-5,-33,2,10,'#2a2830');r(4,-33,2,10,'#2a2830');r(-1,-27,1,1,'#bdb6ad');r(-1,-23,1,1,'#bdb6ad');},
+  'Muzan'(r,box,t){const H='#141016';r(-14,-49,6,22,H);r(9,-48,6,20,H);r(-13,-29,4,3,H);r(10,-30,4,3,H);r(-9,-50,19,5,H);r(-10,-47,4,8,H);r(8,-47,3,6,H);r(-8,-45,3,3,H);r(-10,-41,3,3,H);
+    r(-12,-51,25,3,'#f0ece4');r(-8,-58,17,7,'#f0ece4');r(-8,-53,17,2,'#2a2228');r(-6,-58,13,1,'#ffffff');r(-12,-49,25,1,'#c8c0b4');
+    r(-6,-47,14,12,'#efdcd4');r(-4,-41,4,2,'#f7efdf');r(4,-41,4,2,'#f7efdf');r(-3,-41,2,2,'#e03050');r(6,-41,2,2,'#e03050');r(6,-42,1,3,'#3a0a10');r(3,-37,4,1,'#b88a80');
+    r(-3,-33,7,9,'#f0ece4');r(0,-32,1,9,'#2a1a20');r(-5,-33,2,12,'#2a242c');r(4,-33,2,12,'#2a242c');},
+  'Aizen'(r,box,t){box(-8,-49,17,15,'#e8c4a4');r(-7,-48,3,9,'#f3d1b0');const H='#5a4032';r(-9,-52,19,6,H);r(-10,-48,5,9,H);r(-8,-46,12,2,H);r(3,-47,1,7,H);r(4,-41,1,2,H);
+    r(-4,-40,4,1,'#3a2a22');r(4,-40,4,1,'#3a2a22');r(-4,-41,4,1,'#f7efdf');r(4,-41,4,1,'#f7efdf');r(3,-36,4,1,'#b08a74');
+    box(-10,-33,20,19,'#ece8ee','#9a94a0');r(-7,-35,15,3,'#f6f2f6');r(-1,-33,2,15,'#c8c0cc');r(-10,-17,20,3,'#2a2530');r(-10,-31,2,14,'#ffffff55');},
+  'Imu'(r,box,t){for(let j=0;j<5;j++){const h=14+(j%2)*6;r(-13+j*6,-60-h+Math.round(Math.sin(t*2+j)),4,h+6,'#120e1c');}r(-15,-36,31,36,'#120e1c');r(-15,-36,1,36,'#3a2a55');r(15,-36,1,36,'#3a2a55');
+    LG.save();LG.shadowColor='#ff5a7a';LG.shadowBlur=10;r(-7,-44,4,4,'#db607a');r(4,-44,4,4,'#db607a');r(-6,-43,2,2,'#ffffff');r(5,-43,2,2,'#ffffff');LG.restore();
+    r(-6,-36,13,1,'#3a2a55');r(-1,-30,3,3,'#db607a55');}
+};
+{const _dam=drawAnimeModel;drawAnimeModel=function(c2,id,x,y,scale=2,face=1,pose='idle',time=0,alpha=1){const ok=_dam(c2,id,x,y,scale,face,pose,time,alpha);if(!ok)return ok;
+  const n=characters[id].name,L=LOOK[n];if(!L||animeModels[n]!==BASE_MODEL[n])return ok;
+  LG=c2;c2.save();c2.translate(Math.round(x),Math.round(y));c2.scale(scale*face,scale);c2.globalAlpha=alpha;
+  const r=(a,b,d,e,col)=>{c2.fillStyle=col;c2.fillRect(Math.round(a),Math.round(b),d,e);};const box=(a,b,d,e,col,edge='#171a28')=>{r(a-1,b-1,d+2,e+2,edge);r(a,b,d,e,col);};
+  try{L(r,box,time);}finally{c2.restore();}return ok;};}
+
+// ===== Animaciones según el ataque =====
+const ANIM_KIND={'Yuta':['summon','rise','cast'],'Yuno':['bow','rise','cast'],'Femto':['cast','rise','cast'],'Skull Knight':['thrust','rise','guard'],'Administrator':['cast','rise','cast'],
+  'Furuta':['thrust','slam','slam'],'Muzan':['whip','rise','slam'],'Aizen':['cast','rise','guard'],'Imu':['shoot','rise','slam'],'Garou':['thrust','rise','guard'],'Netero':['thrust','rise','cast'],
+  'Lara Tybur':['slam','rise','slam'],'Gabriel Miller':['thrust','rise','cast'],'All For One':['shoot','rise','slam'],'Eto':['shoot','rise','thrust'],'Antares':['shoot','rise','cast'],'Ymir Fritz':['slam','rise','slam']};
+const ANIM_FORM={'Yuta':['shoot','rise','cast'],'Yuno':['shoot','bow','cast'],'Femto':['cast','rise','cast'],'Muzan':['whip','rise','cast'],'Aizen':['thrust','rise','cast']};
+function setAnim(f,kind,dur,soft){f.anim={kind,t0:game.time,dur:Math.max(.3,dur||.5),soft:!!soft};}
+const animDefault=d=>d==='up'?'rise':d==='down'?'slam':'thrust';
+{const _cc=canonCast;canonCast=function(f,direction,...a){const r=_cc(f,direction,...a);if(r&&game){const k=direction==='up'?1:direction==='down'?2:0,n=characters[f.id].name,T=formOf(f);
+  const kind=(T&&!T.armorSuit&&ANIM_FORM[n]?.[k])||ANIM_KIND[n]?.[k]||animDefault(direction);setAnim(f,kind,f.action+.1);}return r;};}
+{const _pa=performAttack;performAttack=function(f,input,special,...a){const before=f.anim?.t0;const r=_pa(f,input,special,...a);
+  if(game&&f.attack&&f.anim?.t0===before&&f.cooldown>0){const d=input?.down?'down':input?.up?'up':'forward';setAnim(f,animDefault(d),special?f.action+.1:.26,!special);}return r;};}
+function animEnv(f){const a=f.anim;if(!a||!game)return 0;const u=(game.time-a.t0)/a.dur;if(u<0||u>1||f.stun>0){if(u>1||f.stun>0)f.anim=null;return 0;}return {u,e:u<.15?u/.15:u>.8?(1-u)/.2:1};}
+function animTransform(f,A){const fc=f.face,{e,u}=A,s=f.anim.soft?.5:1,k=f.anim.kind;ctx.translate(f.x,f.y);
+  if(k==='thrust'){ctx.translate(fc*10*e*s,0);ctx.rotate(fc*.12*e*s);ctx.scale(1+.05*e*s,1-.03*e*s);}
+  else if(k==='shoot'||k==='bow'){ctx.translate(-fc*5*e*s,0);ctx.rotate(-fc*.05*e*s);}
+  else if(k==='cast'||k==='summon'){ctx.translate(0,-6*e*s);ctx.rotate(-fc*.04*e*s);ctx.scale(1-.03*e*s,1+.05*e*s);}
+  else if(k==='rise'){ctx.rotate(-fc*.08*e*s);ctx.scale(1-.08*e*s*(1-u),1+.12*e*s*(1-u));}
+  else if(k==='slam'){ctx.rotate(fc*.18*e*s);ctx.scale(1+.08*e*s,1-.1*e*s);}
+  else if(k==='guard'){ctx.translate(-fc*4*e*s,0);ctx.rotate(-fc*.08*e*s);}
+  else if(k==='whip'){ctx.rotate(fc*.1*Math.sin(u*14)*e*s);}
+  ctx.translate(-f.x,-f.y);}
+function animArms(f,A){if(f.anim.soft||A.e<.2)return;const fc=f.face,k=f.anim.kind,c=characters[f.id],T=formOf(f),m=(T&&T.model)||animeModels[c.name]||['#333','#555','#888','coat',10];
+  const suit=m[1],kind=m[3],skin=['cosmic','gon','god','colossal','warhammer','shadow','hawk','skull','crown'].includes(kind)?m[2]:'#e5b99a',col=T?.aura||c.color,e=A.e,t=game.time;
+  const S=[f.x+fc*6,f.y-60],arm=(hx,hy,glow)=>{const H=[S[0]+(hx-S[0])*e,S[1]+(hy-S[1])*e];ctx.save();ctx.lineCap='square';ctx.strokeStyle='#171a28';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(...S);ctx.lineTo(...H);ctx.stroke();
+    ctx.strokeStyle=suit;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(...S);ctx.lineTo(...H);ctx.stroke();ctx.fillStyle='#171a28';ctx.fillRect(H[0]-5,H[1]-5,10,10);ctx.fillStyle=skin;ctx.fillRect(H[0]-4,H[1]-4,8,8);
+    if(glow){ctx.globalCompositeOperation='lighter';ctx.fillStyle=vRad(ctx,H[0],H[1],18,[[0,'#ffffff'],[.4,col],[1,col+'00']]);ctx.beginPath();ctx.arc(H[0],H[1],18+Math.sin(t*20)*2,0,7);ctx.fill();}ctx.restore();};
+  if(k==='thrust')arm(f.x+fc*46,f.y-58);
+  else if(k==='shoot')arm(f.x+fc*44,f.y-62,true);
+  else if(k==='cast'){arm(f.x+fc*10,f.y-106,true);arm(f.x-fc*4,f.y-104,false);}
+  else if(k==='summon')arm(f.x+fc*32,f.y-98,true);
+  else if(k==='rise')arm(f.x+fc*12,f.y-112);
+  else if(k==='slam')arm(f.x+fc*36,f.y-10,true);
+  else if(k==='guard'){arm(f.x+fc*22,f.y-72);arm(f.x+fc*20,f.y-52);}
+  else if(k==='whip')arm(f.x+fc*42,f.y-60+Math.sin(A.u*14)*18,true);
+  else if(k==='bow'){arm(f.x+fc*42,f.y-62);arm(f.x-fc*2,f.y-60,true);}}
+{const _pb=drawPowerBack,_pf=drawPowerFront;
+  drawPowerBack=function(f,...a){const A=animEnv(f);if(A){ctx.save();animTransform(f,A);f.__animPush=A;}return _pb(f,...a);};
+  drawPowerFront=function(f,...a){const r=_pf(f,...a);const A=f.__animPush;if(A){try{animArms(f,A);}finally{ctx.restore();f.__animPush=null;}}return r;};}
+</script>
+
 </body>
 </html>
 
