@@ -8140,6 +8140,17 @@ function pair2(r,a,b,d,e,col){r(a,b,d,e,col);r(-a-d,b,d,e,col);}
   try{L(r,box,o);}finally{c2.restore();}return ok;};}
 </script>
 
+<script>
+// ===== Sin deslizamiento al atacar: la velocidad de la carrera no se arrastra durante el ataque =====
+// Mientras dura un ataque el juego no recalcula la velocidad, así que la de correr seguía empujando
+// al luchador aunque soltaras las teclas. Solo se conserva la velocidad que el propio ataque fija (embestidas).
+{const _paSlide=performAttack;performAttack=function(f,input,special,...a){
+  const vx0=f.vx,cd0=f.cooldown,atk0=f.attack;const r=_paSlide(f,input,special,...a);
+  const started=f.attack!==atk0||f.cooldown>cd0;
+  if(started&&game&&f.vx===vx0&&f.dashLock<=0){f.vx=f.grounded?(special?0:vx0*.3):vx0*(special?.25:.5);f.__slideFix=true;}
+  return r;};}
+</script>
+
 </body>
 </html>
 
