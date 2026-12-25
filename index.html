@@ -8034,6 +8034,112 @@ function animArms(f,A){if(f.anim.soft||A.e<.2)return;const fc=f.face,k=f.anim.ki
   drawPowerFront=function(f,...a){const r=_pf(f,...a);const A=f.__animPush;if(A){try{animArms(f,A);}finally{ctx.restore();f.__animPush=null;}}return r;};}
 </script>
 
+<script>
+// ===== Aspecto más fiel al anime: resto del plantel =====
+// CLEAN: se dibujan sin su silueta antigua (que mostraba una forma, no el aspecto base).
+const LOOK2_MODEL={
+  'Goku':['#16141c','#ef8a2c','#2b4fa0','plain',10],
+  'Naruto':['#ffd84a','#f28a22','#1e2234','plain',9],
+  'Luffy':['#141218','#c8262c','#e8c27a','open',10],
+  'Eren':['#3a2620','#3d5a3a','#e8e2d0','coat',10],
+  'Gon':['#141821','#2f8a3c','#e8e2d4','plain',9],
+  'Madara':['#141218','#8a2a30','#3a3444','armor',10],
+  'Gol D. Roger':['#1a1418','#b02a34','#e3bd6b','pirate',11],
+  'Kokushibo':['#1a1418','#5a3a6a','#c8a862','coat',10],
+  'Ymir Fritz':['#d8b878','#d8ccb4','#9a8a70','robe',9],
+  'Armin':['#e8cf80','#3d5a3a','#e8e2d0','coat',9],
+  'Lara Tybur':['#ece4d4','#f2eee8','#a8b0c0','robe',9],
+  'Garou':['#d8dce4','#22232c','#4a4a58','plain',11]
+};
+function surveyCorps(r,o){const W=o.w;r(-W,-33,W*2,9,'#8a6440');r(-3,-33,6,17,'#ece6d8');r(-W,-24,W*2,1,'#3a2a20');r(-W,-20,W*2,1,'#3a2a20');r(4,-31,4,4,'#f4f4f4');r(5,-30,1,2,'#3a5aa8');r(6,-30,1,2,'#1a1a22');
+  o.legs('#e8e2d0');r(-W+o.st,-11,W-1,8,'#6a4a2a');r(2-o.st,-11,W-1,8,'#6a4a2a');r(-W+o.st,-15,W-1,1,'#3a2a20');r(2-o.st,-15,W-1,1,'#3a2a20');}
+const LOOK2_CLEAN=new Set(['Luffy','Eren','Gon','Madara','Gol D. Roger','Kokushibo','Ymir Fritz','Armin','Lara Tybur','Garou']);
+Object.entries(LOOK2_MODEL).forEach(([n,m])=>{animeModels[n]=m;});
+const LOOK2_BASE={};Object.keys(animeModels).forEach(n=>LOOK2_BASE[n]=animeModels[n]);
+const EYES=(r,col,y=-40)=>{r(-2,y,2,2,col);r(6,y,2,2,col);r(-2,y,1,1,'#ffffffcc');r(6,y,1,1,'#ffffffcc');};
+const LOOK2={
+  'Goku'(r,box,o){EYES(r,'#1a1a22');r(-3,-33,7,5,'#2b4fa0');r(-1,-33,3,3,'#efbf98');box(4,-29,4,4,'#f4f0e8');r(5,-28,2,2,'#1a1a1a');o.legs('#ef8a2c');o.boots('#2b4fa0');r(-w(o)-5,-19,5,3,'#2b4fa0');r(w(o),-19,5,3,'#2b4fa0');},
+  'Naruto'(r,box,o){EYES(r,'#3a8ad8');r(-1,-31,2,15,'#f4f0e8');o.legs('#f28a22');o.boots('#1e2234');},
+  'Luffy'(r,box,o){const H='#141218',W=o.w;r(-9,-51,19,5,H);r(-9,-47,4,7,H);r(7,-47,3,6,H);r(-3,-47,3,3,H);r(2,-47,3,2,H);
+    r(-8,-60,17,8,'#e8c27a');r(-8,-55,17,2,'#c8262c');r(-14,-53,29,3,'#e8c27a');r(-14,-51,29,1,'#b8924a');
+    EYES(r,'#1a1a22');r(-5,-37,3,1,'#9a4a40');r(1,-35,5,1,'#9a5a4a');
+    r(-W,-33,4,17,'#c8262c');r(W-4,-33,4,17,'#c8262c');r(-W+1,-31,1,1,'#f4f0e8');r(-W+1,-27,1,1,'#f4f0e8');r(-W+1,-23,1,1,'#f4f0e8');
+    for(let j=0;j<5;j++){r(-4+j,-30+j,1,1,'#b07060');r(4-j,-30+j,1,1,'#b07060');}
+    r(-W,-16,W*2,3,'#e8c27a');o.legs('#3a5aa8',10);r(-W+o.st,-7,W-1,4,'#efbf98');r(2-o.st,-7,W-1,4,'#efbf98');o.boots('#8a5a30');},
+  'Eren'(r,box,o){const H='#3a2620',W=o.w;r(-9,-52,19,6,H);r(-10,-47,4,9,H);r(7,-47,4,8,H);r(-5,-47,7,3,H);r(-1,-46,2,4,H);
+    EYES(r,'#3aa070');r(-5,-42,5,1,H);r(3,-42,5,1,H);
+    r(-W,-33,W*2,9,'#8a6440');r(-3,-33,6,17,'#ece6d8');r(-W,-24,W*2,1,'#3a2a20');r(-W,-20,W*2,1,'#3a2a20');r(4,-31,4,4,'#f4f4f4');r(5,-30,1,2,'#3a5aa8');r(6,-30,1,2,'#1a1a22');
+    o.legs('#e8e2d0');r(-W+o.st,-11,W-1,8,'#6a4a2a');r(2-o.st,-11,W-1,8,'#6a4a2a');r(-W+o.st,-15,W-1,1,'#3a2a20');r(2-o.st,-15,W-1,1,'#3a2a20');},
+  'Gon'(r,box,o){const H='#141821';r(-9,-52,19,6,H);r(-10,-48,4,7,H);r(8,-48,3,6,H);
+    for(const q of [[-9,-58,5,7],[-4,-66,5,15],[1,-70,5,18],[5,-62,5,10],[9,-56,4,5],[-12,-54,4,4]])r(...q,H);r(0,-66,1,12,'#2a4a2a');r(-3,-61,1,8,'#2a4a2a');
+    EYES(r,'#6a4220');r(-1,-31,2,15,'#1e5a28');r(-o.w,-33,o.w*2,2,'#1e5a28');o.legs('#2f8a3c',9);r(-o.w+o.st,-8,o.w-1,5,'#efbf98');r(2-o.st,-8,o.w-1,5,'#efbf98');o.boots('#2f6a3c');},
+  'Madara'(r,box,o){const H='#141218';r(-12,-55,25,9,H);r(-14,-49,6,34,H);r(9,-49,6,30,H);r(-16,-40,4,22,H);for(const q of [[-11,-59,4,5],[-5,-61,4,6],[1,-60,4,5],[7,-58,4,5],[12,-53,4,4]])r(...q,H);
+    r(2,-48,8,9,H);r(-4,-40,4,2,'#f7efdf');r(-3,-40,2,2,'#d8303a');r(-3,-40,1,1,'#1a0a10');
+    for(let j=0;j<4;j++)r(-o.w,-30+j*4,o.w*2,1,'#5a1a20');r(-o.w,-16,o.w*2,3,'#3a3444');},
+  'Ichigo'(r,box,o){r(-5,-42,5,1,'#b8602a');r(3,-42,6,1,'#b8602a');EYES(r,'#6a3a1a');},
+  'Tanjiro'(r,box,o){EYES(r,'#a8343a');},
+  'Deku'(r,box,o){EYES(r,'#2a7a4a');},
+  'Kaneki'(r,box,o){r(-4,-41,3,2,'#e95474');},
+  'Frieren'(r,box,o){r(-11,-39,1,2,'#c83a3a');r(11,-39,1,2,'#c83a3a');EYES(r,'#4a9a6a');},
+  'Sung Jinwoo'(r,box,o){LG.save();LG.shadowColor='#a070ff';LG.shadowBlur=6;EYES(r,'#b896ff');LG.restore();},
+  'Kirito'(r,box,o){EYES(r,'#2a2a3a');},
+  'Gojo'(r,box,o){r(-10,-43,21,5,'#141420');r(-10,-43,21,1,'#2a2a3a');r(-11,-46,3,2,'#f3f2ff');r(9,-46,3,2,'#f3f2ff');},
+  'Sukuna'(r,box,o){EYES(r,'#c8303a');r(-4,-37,3,1,'#c8303a');r(5,-37,3,1,'#c8303a');},
+  'Asta'(r,box,o){EYES(r,'#3a8a4a');},
+  'Rimuru'(r,box,o){EYES(r,'#e0b84a');},
+  'Zeno'(r,box,o){},
+  'Kaguya'(r,box,o){r(-1,-48,3,3,'#c83a4a');r(-4,-40,4,2,'#f0eef4');r(4,-40,4,2,'#f0eef4');r(-3,-40,1,1,'#c8c0d8');r(5,-40,1,1,'#c8c0d8');},
+  'Hagoromo'(r,box,o){r(-1,-48,3,3,'#c83a4a');r(-3,-40,2,2,'#a080c0');r(5,-40,2,2,'#a080c0');},
+  'Gol D. Roger'(r,box,o){const H='#1a1418';r(-10,-53,21,7,H);r(-11,-48,4,10,H);r(8,-48,4,9,H);r(-5,-48,8,3,H);EYES(r,'#2a2a3a');r(-5,-42,5,1,H);r(3,-42,6,1,H);
+    r(-5,-37,12,2,H);r(-8,-39,3,2,H);r(9,-39,3,2,H);r(-9,-41,2,2,H);r(11,-41,2,2,H);r(-3,-33,7,17,'#ece6d8');r(-o.w,-33,2,19,'#e3bd6b');r(o.w-2,-33,2,19,'#e3bd6b');o.legs('#2a2430');o.boots('#5a3a2a');},
+  'Barbablanca'(r,box,o){r(-9,-52,19,4,'#1a1a22');r(-7,-37,15,2,'#f4f0e8');r(-9,-40,3,4,'#f4f0e8');r(8,-40,3,4,'#f4f0e8');r(-10,-42,2,3,'#f4f0e8');r(10,-42,2,3,'#f4f0e8');},
+  'Yhwach'(r,box,o){r(-4,-37,10,2,'#1a1418');r(-5,-35,3,4,'#1a1418');r(4,-35,3,4,'#1a1418');EYES(r,'#c83a3a');},
+  'Yoriichi'(r,box,o){r(-7,-49,4,5,'#b8343a');r(-6,-47,2,1,'#e8603a');EYES(r,'#8a3030');},
+  'Kokushibo'(r,box,o){const H='#1a1418';r(-9,-52,19,6,H);r(-14,-48,5,28,H);r(-10,-47,3,8,H);r(7,-47,3,7,H);r(-15,-22,4,3,'#c8a862');
+    const e=(x,y)=>{r(x,y,3,1,'#f0d860');r(x+1,y,1,1,'#c82a2a');};e(-5,-44);e(5,-44);e(-4,-40);e(5,-40);e(-3,-37);e(4,-37);r(-8,-47,3,1,'#b8343a');r(7,-46,2,2,'#b8343a');
+    r(-3,-33,7,4,'#1a1418');r(-o.w,-16,o.w*2,3,'#1a1418');o.legs('#2a2030');},
+  'Ymir Fritz'(r,box,o){const H='#d8b878';r(-10,-53,21,7,H);r(-12,-48,5,30,H);r(8,-48,5,28,H);r(-6,-48,5,3,H);EYES(r,'#5a7a9a');r(-4,-41,4,1,'#c8a080');r(4,-41,4,1,'#c8a080');r(-o.w,-16,o.w*2,2,'#9a8a70');},
+  'Armin'(r,box,o){const H='#e8cf80';r(-10,-53,21,7,H);r(-11,-48,5,13,H);r(7,-48,5,12,H);r(-6,-47,4,3,H);r(2,-47,4,2,H);EYES(r,'#4a90d0');surveyCorps(r,o);},
+  'Lara Tybur'(r,box,o){const H='#ece4d4';r(-10,-53,21,7,H);r(-12,-48,5,34,H);r(8,-48,5,32,H);r(0,-53,1,5,'#c8bca8');EYES(r,'#7a8aa0');r(-o.w,-33,o.w*2,2,'#a8b0c0');r(-1,-31,2,15,'#d8d4dc');},
+  'Shigaraki'(r,box,o){box(-6,-45,13,9,'#ece4dc','#5a5260');r(-3,-43,2,3,'#c8bcb4');r(2,-43,2,3,'#c8bcb4');r(-5,-48,2,4,'#d8d2d8');r(-1,-49,2,5,'#d8d2d8');r(3,-48,2,4,'#d8d2d8');r(-8,-42,3,2,'#d8d2d8');r(-2,-42,2,1,'#c83a3a');r(5,-42,2,1,'#c83a3a');r(-1,-38,3,1,'#8a8290');},
+  'All Might'(r,box,o){r(-5,-42,14,3,'#1a2040');r(-3,-41,2,1,'#5ab0ff');r(5,-41,2,1,'#5ab0ff');r(-3,-36,10,2,'#f4f0e8');},
+  'Milim'(r,box,o){pair2(r,11,-50,5,24,'#efa8c8');pair2(r,12,-28,4,4,'#d88aa8');EYES(r,'#3aa0e0');},
+  'Guy Crimson'(r,box,o){EYES(r,'#e0a030');},
+  'Serie'(r,box,o){EYES(r,'#b8903a');},
+  'Macht'(r,box,o){EYES(r,'#d8b030');},
+  'Solitär'(r,box,o){EYES(r,'#5ab08a');},
+  'Sung Suho'(r,box,o){EYES(r,'#5a7aa8');},
+  'Asuna'(r,box,o){r(-12,-48,5,32,'#bf7d4d');r(-11,-46,2,28,'#d8955f');EYES(r,'#9a6a3a');},
+  'Kenjaku'(r,box,o){r(-8,-46,17,1,'#2a2028');for(let j=0;j<5;j++)r(-7+j*4,-47,1,3,'#2a2028');EYES(r,'#4a3a50');},
+  'Yuki'(r,box,o){EYES(r,'#6a5a3a');},
+  'Lucius'(r,box,o){EYES(r,'#c8a840');},
+  'Lucifero'(r,box,o){r(-4,-40,4,2,'#f0d060');r(4,-40,4,2,'#f0d060');r(-2,-40,1,2,'#1a0a10');r(6,-40,1,2,'#1a0a10');},
+  'Garou'(r,box,o){const H='#d8dce4';r(-10,-52,21,6,H);for(const q of [[-11,-58,5,7],[-6,-62,5,10],[0,-63,5,11],[5,-60,5,8],[10,-56,4,5],[-13,-52,4,4]])r(...q,H);r(-10,-47,4,6,H);r(7,-47,4,5,H);r(-1,-62,1,8,'#a8acb8');
+    r(-4,-40,4,2,'#f7efdf');r(4,-40,4,2,'#f7efdf');r(-2,-40,2,2,'#c8a030');r(6,-40,2,2,'#c8a030');r(-5,-42,5,1,'#3a3a48');r(3,-42,6,1,'#3a3a48');
+    r(-3,-33,7,6,'#e5b99a');r(-o.w,-33,2,3,'#e5b99a');r(4,-25,3,2,'#e5b99a');r(-6,-20,2,2,'#e5b99a');r(-o.w,-16,o.w*2,3,'#4a4a58');o.legs('#22232c');},
+  'Blast'(r,box,o){},
+  'Meruem'(r,box,o){r(-4,-40,4,2,'#3a1a40');r(4,-40,4,2,'#3a1a40');r(-3,-40,2,1,'#e0e070');r(5,-40,2,1,'#e0e070');},
+  'Netero'(r,box,o){},
+  'Arima'(r,box,o){},
+  'DIO'(r,box,o){},
+  'Jotaro'(r,box,o){},
+  'Giorno'(r,box,o){},
+  'Saitama'(r,box,o){}
+};
+function w(o){return o.w;}
+function pair2(r,a,b,d,e,col){r(a,b,d,e,col);r(-a-d,b,d,e,col);}
+{const _dam2=drawAnimeModel;drawAnimeModel=function(c2,id,x,y,scale=2,face=1,pose='idle',time=0,alpha=1){
+  const ch=characters[id],n=ch&&ch.name,L=n&&LOOK2[n],base=L&&animeModels[n]===LOOK2_BASE[n];
+  let ok;if(base&&LOOK2_CLEAN.has(n)){const k='⁣'+n;animeModels[k]=animeModels[n];ch.name=k;try{ok=_dam2(c2,id,x,y,scale,face,pose,time,alpha);}finally{ch.name=n;delete animeModels[k];}}
+  else ok=_dam2(c2,id,x,y,scale,face,pose,time,alpha);
+  if(!ok||!base)return ok;
+  const m=animeModels[n],W=m[4],st=pose==='run'?Math.round(Math.sin(time*16)*4):0;
+  LG=c2;c2.save();c2.translate(Math.round(x),Math.round(y));c2.scale(scale*face,scale);c2.globalAlpha=alpha;
+  const r=(a,b,d,e,col)=>{c2.fillStyle=col;c2.fillRect(Math.round(a),Math.round(b),d,e);};const box=(a,b,d,e,col,edge='#171a28')=>{r(a-1,b-1,d+2,e+2,edge);r(a,b,d,e,col);};
+  const o={w:W,st,pose,t:time,legs:(col,h=14)=>{r(-W+st,-17,W-1,h,col);r(2-st,-17,W-1,h,col);},boots:col=>{r(-W-1+st,-4,W+1,4,col);r(2-st,-4,W+1,4,col);}};
+  try{L(r,box,o);}finally{c2.restore();}return ok;};}
+</script>
+
 </body>
 </html>
 
