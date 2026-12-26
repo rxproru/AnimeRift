@@ -9229,12 +9229,13 @@ function ataquesForma(c){const T=transforms[c.name];if(!T||!T.names)return null;
   const ds=FORM2[c.name]&&D&&D.form.length===3?D.form:O||[];
   const head=(c.tips||[]).find(x=>/^(FORMA|ARMADURA|COMPAÑERO)/.test(x))||'';
   return {head:head.replace(/:.*$/,'').replace(/\s*\(.*\)\s*$/,'').trim(),list:T.names.map((n,k)=>[n,ds[k]||''])};}
+const TIPO_OPEN=[true,true];
 const _tipoRender=renderSelection;
 renderSelection=function(...a){const r=_tipoRender.apply(this,a);
   ['playerPreview','enemyPreview'].forEach((id,index)=>{const el=$(id);if(!el)return;const c=characters[selected[index]],t=tipoDe(c),T=TIPOS[t],F=TIPOS[T.gana],W=TIPOS[pierdeContra(t)];
     const b=el.querySelector('.class-badge');if(b){b.innerHTML='<span class="tipo-chip" style="--tc:'+T.col+'">'+T.i+' '+T.n+'</span>';}
     const tp=el.querySelector('.class-tip');if(tp)tp.innerHTML='<span class="tipo-vs"><b style="color:'+F.col+'">▲ Fuerte contra '+F.i+' '+F.n.toLowerCase()+'</b> (+20 % de daño)<br><b style="color:'+W.col+'">▼ Débil contra '+W.i+' '+W.n.toLowerCase()+'</b></span>';
-    const ml=el.querySelector('.move-list');if(ml){const sum=ml.querySelector('summary');if(sum)sum.textContent='VER QUÉ HACE CADA ATAQUE';
+    const ml=el.querySelector('.move-list');if(ml){const sum=ml.querySelector('summary');if(sum){sum.textContent='QUÉ HACE CADA ATAQUE';sum.onclick=e=>e.stopPropagation();}ml.open=TIPO_OPEN[index];ml.ontoggle=()=>{TIPO_OPEN[index]=ml.open;};
       const fa=ataquesForma(c);if(fa&&!ml.querySelector('.move-form'))ml.insertAdjacentHTML('beforeend','<p class="move-description move-form"><strong>✦ '+fa.head+'</strong><br><small>Escudo + Especial con la energía llena</small></p>'+fa.list.map(([n,d],k)=>'<p class="move-description"><strong>'+['→','↑','↓'][k]+' '+n+'</strong><br>'+d+'</p>').join(''));}
   });
   document.querySelectorAll('#roster .roster-card').forEach(b=>{const c=characters[+b.dataset.character];if(!c||b.querySelector('.tipo-mark'))return;const T=TIPOS[tipoDe(c)];b.insertAdjacentHTML('beforeend','<span class="tipo-mark" title="'+T.n+'" style="--tc:'+T.col+'">'+T.i+'</span>');});
