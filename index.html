@@ -11168,9 +11168,9 @@ document.querySelectorAll('*').forEach(el=>{if(el.children.length===0&&el.textCo
 'use strict';
 // ===== Modo 3 jugadores: todos contra todos, cada uno con teclado o mando (o CPU) =====
 // Con dos luchadores todo funciona exactamente igual que antes: foeOf devuelve al otro.
-function foesOf(f){const F=game&&game.fighters;if(!F||!f)return [];if(F.length<3)return [F[1-f.index]];return F.filter(x=>x!==f&&x.lives>0&&!x.__out);}
+function foesOf(f){const F=game&&game.fighters;if(!F||!f)return [];if(F.length<3)return [F[1-f.index]];return F.filter(x=>x.index!==f.index&&x.lives>0&&!x.__out);}
 function foeOf(f,from){const F=game&&game.fighters;if(!F||!f)return F&&F[0];if(F.length<3)return F[1-f.index];
-  const L=F.filter(x=>x!==f&&x.lives>0&&!x.__out);if(!L.length)return F.find(x=>x!==f);const p=from||f;
+  const L=F.filter(x=>x.index!==f.index&&x.lives>0&&!x.__out);if(!L.length)return F.find(x=>x.index!==f.index);const p=from||f;
   return L.reduce((a,b)=>Math.hypot(b.x-p.x,b.y-p.y)<Math.hypot(a.x-p.x,a.y-p.y)?b:a);}
 const TRIO=window.TRIO={human:[true,true,true],cols:['#d9fb6b','#ff537e','#6ae0ff']};
 function isHuman(i){return i===0||mode==='versus'||(mode==='trio'&&TRIO.human[i]);}
@@ -11455,6 +11455,153 @@ skin('Nanika',[
 ],[null,{w:120,h:220,d:.6,draw:(e,t,R,H,fc,age)=>{add();const a=1-t;for(let i=0;i<14;i++){const y=20-((age*1.4+hs(i))%1)*200;c((hs(i+5)-.5)*60,y,2+hs(i)*2,i%3?'#ff8ac0':'#ffffff',.85*a);}for(const s of [-1,1])ln([[s*10,0],[s*30,-60],[s*10,-120]],'#ff8ac0',3,.6*a);gl(0,-60,80,'#ff8ac0',.35*a);}}]);
 
 window.__DUOS={SK,SKX};
+})();
+</script>
+<!--@@ASIST-->
+<script>
+'use strict';
+// ===== Asistencias: cada jugador elige un segundo personaje =====
+// · Con su tecla, el compañero entra un momento, hace UN especial y se va (8 s de espera).
+// · Suelto hace poco daño (55 %); metido dentro de un combo hace el daño completo y deja al rival aturdido para seguir.
+// · Al perder una vida, entra el compañero y el que cayó pasa a ser la asistencia.
+(()=>{
+const AS=window.ASSIST={on:true,pick:[null,null,null],edit:null,CD:8,MULT:.55,modes:['bot','versus','practice','trio'],
+  // especial que usa cada uno como asistencia: el → salvo los que lo tienen de preparación (medido: todos golpean)
+  DIR:{Naruto:'down',Eren:'down',Armin:'down',Lucifero:'down',DIO:'down'}};
+const active=()=>AS.on&&AS.modes.includes(mode)&&!(typeof net!=='undefined'&&net.active);
+const defPick=i=>{const N=characters.length;let id=AS.pick[i];if(id==null||id===selected[i])id=(selected[i]+11+i*7)%N;if(id===selected[i])id=(id+1)%N;return id;};
+
+// ---------- controles: tecla y botón de asistencia (editables) ----------
+const PK='anime-rift-partner-keys',PDEF=['KeyQ','ShiftRight','ControlRight'];
+actionLabels.partner='Asistencia (llamar al compañero)';
+{let saved=[];try{saved=JSON.parse(localStorage.getItem(PK))||[];}catch{}
+ controls.forEach((c,i)=>{if(c.partner)return;const used=new Set(controls.flatMap(x=>Object.values(x)));
+   c.partner=[saved[i],PDEF[i],'KeyQ','KeyZ','KeyX','KeyC','KeyV','KeyB','KeyT','KeyY','KeyU','KeyI'].find(k=>k&&allowedBinding(k)&&!used.has(k));});
+ boundKeys=new Set(controls.flatMap(x=>Object.values(x)));}
+saveBindings=function(){boundKeys=new Set(controls.flatMap(c=>Object.values(c)));const strip=c=>{const o={...c};delete o.partner;return o;};
+  try{localStorage.setItem('anime-rift-controls-v1',JSON.stringify(controls.slice(0,2).map(strip)));if(controls[2])localStorage.setItem('anime-rift-controls-p3',JSON.stringify(strip(controls[2])));
+    localStorage.setItem(PK,JSON.stringify(controls.map(c=>c.partner)));$('bindingStatus').textContent='Controles guardados en este navegador.';}
+  catch{$('bindingStatus').textContent='Controles aplicados para esta sesión. El navegador no permite guardarlos.';}
+  renderBindings();};
+const _rb=renderBindings;renderBindings=function(){const r=_rb.apply(this,arguments);
+  ['p1Hint','p2Hint','p3Hint'].forEach((id,i)=>{const el=$(id);if(el&&controls[i]&&controls[i].partner)el.innerHTML+=` · ${keyName(controls[i].partner)} asistencia`;});return r;};
+// mando: RT llama a la asistencia (el escudo queda en RB); se puede cambiar en la tabla del mando
+if(typeof PAD_ACTIONS!=='undefined'){PAD_ACTIONS.partner='Asistencia';PAD_DEFAULT.partner=[7];PAD_DEFAULT.shield=[5];
+  padMaps.forEach(m=>{if(!m.partner){m.partner=[7];m.shield=(m.shield||[]).filter(b=>b!==7);if(!m.shield.length)m.shield=[5];}});
+  try{const s=JSON.parse(localStorage.getItem(PAD_STORE));if(Array.isArray(s))s.forEach((m,i)=>{if(padMaps[i]&&Array.isArray(m?.partner)&&m.partner.every(Number.isInteger))padMaps[i].partner=m.partner;});}catch{}}
+renderBindings();
+
+// ---------- entrada ----------
+const _ifp=inputForPlayer;inputForPlayer=function(i){const r=_ifp.apply(this,arguments);if(r&&controls[i]&&controls[i].partner)r.partner=pressed.has(controls[i].partner);return r;};
+const _bi=botInput;botInput=function(f,t,dt){const r=_bi.apply(this,arguments)||{};
+  r.partner=!!(active()&&f.__as&&f.__as.cd<=0&&t&&Math.abs(t.x-f.x)<340&&Math.abs(t.y-f.y)<160&&(t.stun>.1||Math.random()<dt*.35));return r;};
+const _uf=updateFighter;updateFighter=function(f,input,dt){
+  if(f.__as&&game){f.__as.cd=Math.max(0,f.__as.cd-dt);if(input&&input.partner&&f.__as.cd<=0&&!f.__out&&f.stun<=0&&!game.ended)callAssist(f);}
+  return _uf.apply(this,arguments);};
+
+// ---------- la asistencia ----------
+function callAssist(f){const S=f.__as,t=foeOf(f);if(!t)return;S.cd=AS.CD;
+  const combo=!!(f.__ch&&f.__ch.t===t&&f.__ch.n>=1&&game.time-(f.__ch.last||0)<1.1)||t.stun>.05;
+  const face=Math.sign(t.x-f.x)||f.face,d=Math.abs(t.x-f.x),x=Math.max(40,Math.min(1160,d<420?t.x-face*Math.min(110,d*.6):f.x+face*40));
+  const A={id:S.id,x,y:f.y,y0:f.y,face,age:0,life:1.2,owner:f.index,combo,cast:false,hits:0};
+  (game.__as||(game.__as=[])).push(A);
+  const body=identityEffect(f,'asBody',{x,y:f.y,width:60,height:110,duration:A.life,damage:0,energyShot:false});body.__asBody=A;body.__sk=1;
+  const ring=identityEffect(f,'asRing',{x,y:f.y-50,width:150,height:150,duration:.5,damage:0,energyShot:false});ring.__asRing=A;ring.__sk=1;
+  game.messages.push({text:(combo?'¡ASISTENCIA EN COMBO! ':'ASISTENCIA · ')+characters[S.id].name.toUpperCase(),x,y:f.y-150,life:.9,color:combo?'#d9fb6b':characters[S.id].color});
+  sound(620,.12,'triangle');}
+function assistCast(f,A){
+  const P=Object.assign({},f,{id:A.id,x:A.x,y:A.y,face:A.face,vx:0,vy:0,form:null,duo:null,attack:null,tether:null,power:null,signatureState:null,
+    cooldown:0,action:0,stun:0,focusPower:0,float:0,recovery:false,grounded:true,energy:100,ult:0,swordHits:0,__skT:null,__isAssist:true});
+  A.P=P;P.__A=A;P.__main=f;A.mult=A.combo?1:AS.MULT;const e0=new Set(game.effects),p0=new Set(game.projectiles);
+  try{castSpecial(P,AS.DIR[characters[A.id].name]||'forward');}catch(err){}
+  for(const e of game.effects)if(!e0.has(e))tagE(e,A,f);for(const p of game.projectiles)if(!p0.has(p))tagP(p,A);
+  A.x=P.x;A.y=P.y;}
+function tagE(e,A,f){if(e.__aid!=null)return;e.__aid=A.id;e.__ap=A;e.__sk=1;if(e.damage>0)e.damage*=A.mult;if(e.follow){e.follow=false;e.__fol=true;}
+  const oc=e.onConnect;e.onConnect=function(...a){const r=oc?oc.apply(this,a):undefined;assistHit(f,A,e);return r;};}
+function tagP(p,A){if(p.__aid!=null)return;p.__aid=A.id;p.__ap=A;if(p.damage>0)p.damage*=A.mult;}
+// lo que la asistencia crea más tarde (explosiones retardadas, rebotes…) también es suyo
+{const _ef=effect;effect=function(fi,...a){const e=_ef.call(this,fi,...a);if(fi&&fi.__isAssist&&fi.__A&&e)tagE(e,fi.__A,fi.__main);return e;};}
+{const _pj=projectile;projectile=function(fi,...a){const n=game?game.projectiles.length:0;const r=_pj.call(this,fi,...a);if(fi&&fi.__isAssist&&fi.__A&&game)for(let i=n;i<game.projectiles.length;i++)tagP(game.projectiles[i],fi.__A);return r;};}
+function assistHit(f,A,e){const t=foeOf(f,e);if(!t)return;A.hits++;
+  t.stun=Math.max(t.stun||0,.55);t.vx*=.35;t.vy=Math.min(t.vy||0,0)*.4;
+  f.cooldown=Math.min(f.cooldown||0,.12);f.__cancel=game.time+.6;
+  if(A.hits===1&&A.combo)game.messages.push({text:'¡SIGUE EL COMBO!',x:t.x,y:t.y-150,life:.7,color:'#d9fb6b'});}
+const tickAssists=dt=>{if(!game.__as)return;
+  for(const A of game.__as){A.age+=dt;const f=game.fighters[A.owner];if(!f){A.age=A.life;continue;}
+    if(!A.cast&&A.age>=.2){A.cast=true;assistCast(f,A);}
+    const P=A.P;if(P){if(Math.abs(P.x-A.x)>2||Math.abs(P.y-A.y)>2){A.x=P.x;A.y=P.y;}
+      A.x+=(P.vx||0)*dt;A.y+=(P.vy||0)*dt;P.vx=(P.vx||0)*.9;P.vy=Math.min(900,(P.vy||0)+1700*dt);
+      if(A.y>A.y0){A.y=A.y0;P.vy=0;}A.x=Math.max(30,Math.min(1170,A.x));P.x=A.x;P.y=A.y;}}
+  game.__as=game.__as.filter(A=>A.age<A.life);};
+{const _ue=updateEffects;updateEffects=function(dt){
+  if(game){tickAssists(dt);for(const e of game.effects)if(e.__fol&&e.__ap){e.x=e.__ap.x+e.__ap.face*(e.front||0);e.y=e.__ap.y-48;}}
+  return _ue.apply(this,arguments);};}
+
+// ---------- dibujo ----------
+const NART=window.__NV&&window.__NV.NART,AOWN={};
+const artOwner=art=>{if(art in AOWN)return AOWN[art];let id=null;for(const [n,T] of Object.entries(NART||{}))if(T&&T[art]){id=characters.findIndex(c=>c.name===n);break;}return AOWN[art]=id>=0?id:null;};
+const swapDraw=(o,obj,fn)=>{if(!o)return fn();const A=obj.__ap,sv={id:o.id,x:o.x,y:o.y,face:o.face,form:o.form,duo:o.duo};
+  o.id=obj.__aid;if(A){o.x=A.x;o.y=A.y;o.face=A.face;}o.form=null;o.duo=null;try{return fn();}finally{Object.assign(o,sv);}};
+function drawAssistBody(A){const a=Math.max(0,Math.min(1,A.age/.15,(A.life-A.age)/.22));const pose=A.age<.2?'run':A.age<.65?'special':'idle';
+  ctx.save();ctx.globalAlpha=.3*a;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(A.x,A.y+2,26,6,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.25*a;ctx.fillStyle=characters[A.id].color||'#fff';ctx.beginPath();ctx.ellipse(A.x,A.y,40,9,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  try{drawAnimeModel(ctx,A.id,A.x,A.y,2,A.face,pose,game.time,a);}catch(err){}}
+function drawAssistRing(e){const A=e.__asRing,k=Math.min(1,e.age/e.duration);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-k;ctx.strokeStyle=characters[A.id].color||'#fff';ctx.lineWidth=4;
+  ctx.beginPath();ctx.ellipse(A.x,A.y-50,20+k*70,30+k*80,0,0,Math.PI*2);ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle='#ffffff';ctx.beginPath();ctx.ellipse(A.x,A.y-50,10+k*50,16+k*60,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
+{const _de=drawEffect;drawEffect=function(e,...a){
+  if(e&&e.__asBody){drawAssistBody(e.__asBody);return;}if(e&&e.__asRing){drawAssistRing(e);return;}
+  if(e&&e.__aid!=null&&game)return swapDraw(game.fighters[e.owner],e,()=>_de.call(this,e,...a));
+  // un efecto que no es del luchador actual (de su asistencia o del que acaba de salir por relevo): se dibuja con su dueño real
+  const o=e&&game&&game.fighters[e.owner];
+  if(o&&e.art&&NART){const n=characters[o.id]?.name;if(!(NART[n]&&NART[n][e.art])){const id=artOwner(e.art);if(id!=null&&id!==o.id){const sv=o.id;o.id=id;try{return _de.call(this,e,...a);}finally{o.id=sv;}}}}
+  return _de.call(this,e,...a);};}
+{const _dp=drawProjectile;drawProjectile=function(p,...a){if(p&&p.__aid!=null&&game)return swapDraw(game.fighters[p.owner],p,()=>_dp.call(this,p,...a));return _dp.call(this,p,...a);};}
+{const _dh=drawHud;drawHud=function(f,...a){const r=_dh.call(this,f,...a);const S=f&&f.__as;if(!S||!active()||f.__out)return r;
+  const x=hudX(f.index),y=182,c=characters[S.id],k=1-S.cd/AS.CD;ctx.save();ctx.fillStyle='#10121ed9';ctx.fillRect(x-12,y,322,24);ctx.fillStyle='#2a2a3a';ctx.fillRect(x+150,y+5,150,6);
+  ctx.fillStyle=S.cd<=0?'#d9fb6b':c.color||'#aaa';ctx.fillRect(x+150,y+5,150*k,6);ctx.restore();
+  text('ASIST · '+c.name.toUpperCase(),x,y+17,12,c.color||'#fff');text(S.cd<=0?'LISTA · '+keyName(controls[f.index]?.partner||''):Math.ceil(S.cd)+'s',x+300,y+21,10,S.cd<=0?'#d9fb6b':'#c8c0d8','right');return r;};}
+
+// ---------- relevo al perder una vida ----------
+const _ll=loseLife;loseLife=function(f){const S=f&&f.__as;const r=_ll.apply(this,arguments);
+  if(S&&active()&&game&&!game.ended&&!f.__out&&(f.lives>0||mode==='practice')&&game.fighters[f.index]===f){
+    const nf=makeFighter(S.id,f.index,f.lives);for(const k of ['x','y','vx','vy','hp','shield','energy','invincible','stun','cooldown','kos','damageDone','lives','face','ult'])nf[k]=f[k];
+    nf.__as={id:f.id,cd:Math.max(S.cd,3)};game.fighters[f.index]=nf;game.__as=(game.__as||[]).filter(A=>A.owner!==f.index);
+    game.messages.push({text:'¡RELEVO! ENTRA '+characters[nf.id].name.toUpperCase(),x:600,y:275,life:1.4,color:characters[nf.id].color});}
+  return r;};
+
+// ---------- inicio del combate ----------
+const _st=startMatch;startMatch=function(){const r=_st.apply(this,arguments);
+  if(game&&active())game.fighters.forEach((f,i)=>{f.__as={id:defPick(i),cd:3};AS.pick[i]=f.__as.id;});
+  return r;};
+
+// ---------- pantalla de selección ----------
+{const d=$('difficultyLabel');if(d&&!$('assistLabel'))d.insertAdjacentHTML('afterend','<label id="assistLabel">ASISTENCIAS<select id="assistSelect"><option value="1">Sí</option><option value="0">No</option></select></label>');
+ $('assistSelect').onchange=e=>{AS.on=e.target.value==='1';AS.edit=null;renderSelection();};}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.as-slot{display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:6px 8px;border:1px dashed #6a6a80;border-radius:8px;background:#151624;cursor:pointer}
+.as-slot.on{border:2px solid #d9fb6b;background:#1e2a14}.as-slot canvas{width:60px;height:50px;image-rendering:pixelated;flex:none}
+.as-slot div{display:flex;flex-direction:column;min-width:0;flex:1}.as-slot small{font:800 10px 'DM Sans',sans-serif;color:#d9fb6b;letter-spacing:.08em}
+.as-slot b{font:400 18px Impact,sans-serif;color:#faf4e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.as-slot em{font:600 11px 'DM Sans',sans-serif;color:#aaa9b9;font-style:normal}
+.as-slot button{flex:none;padding:5px 8px;border-radius:6px;border:1px solid #d9fb6b;background:transparent;color:#d9fb6b;font:800 11px 'DM Sans',sans-serif;cursor:pointer}
+.roster.as-picking .roster-card,.roster.as-picking [data-character]{outline:1px dashed #d9fb6b55}
+</style>`);
+const _sm=selectMode;selectMode=function(m){AS.edit=null;const r=_sm.apply(this,arguments);if($('assistLabel'))$('assistLabel').hidden=!AS.modes.includes(mode);return r;};
+const DIRN={forward:'→',up:'↑',down:'↓'};
+const _rs=renderSelection;renderSelection=function(){const r=_rs.apply(this,arguments);
+  const show=AS.on&&AS.modes.includes(mode);const roster=$('roster');if(roster)roster.classList.toggle('as-picking',show&&AS.edit!=null);
+  const els=[$('playerPreview'),$('enemyPreview'),$('thirdPreview')];
+  els.forEach((el,i)=>{if(!el)return;el.querySelector('.as-slot')?.remove();if(!show||i>=selected.length)return;
+    const id=defPick(i);AS.pick[i]=id;const c=characters[id];const div=document.createElement('div');div.className='as-slot'+(AS.edit===i?' on':'');
+    div.innerHTML=`<canvas width="120" height="95"></canvas><div><small>ASISTENCIA ${AS.edit===i?'· ELIGE EN LA LISTA':''}</small><b>${c.name.toUpperCase()}</b><em>usa su especial ${DIRN[AS.DIR[c.name]||'forward']} · relevo al caer</em></div><button>${AS.edit===i?'LISTO':'CAMBIAR'}</button>`;
+    try{portrait(div.querySelector('canvas'),id,true);}catch(err){}
+    div.onclick=ev=>{ev.stopPropagation();AS.edit=AS.edit===i?null:i;renderSelection();if(AS.edit!=null)$('roster')?.scrollIntoView({block:'center',behavior:'smooth'});};
+    const head=el.querySelector('.class-badge')||el.querySelector('p:last-of-type');if(head)head.after(div);else el.appendChild(div);});
+  if(show)document.querySelectorAll('#roster [data-character]').forEach(b=>{const orig=b.onclick;b.onclick=function(ev){
+    if(AS.edit!=null){const id=Number(b.dataset.character);if(id===selected[AS.edit]){game?.messages;sound?.(150);return;}AS.pick[AS.edit]=id;AS.edit=null;renderSelection();sound(520);return;}
+    return orig?orig.call(this,ev):undefined;};});
+  return r;};
+{const tip=[...document.querySelectorAll('p')].find(p=>p.textContent.startsWith('Usa el dash para entrar'));if(tip&&!tip.dataset.as){tip.dataset.as=1;tip.textContent+=' Asistencias: llama a tu compañero con su tecla (8 s de espera). Suelto hace poco daño; metido en un combo hace el daño completo y deja al rival aturdido para seguir. Al perder una vida, entra tu compañero.';}}
+if(currentScreen==='select')renderSelection();
 })();
 </script>
 </body>
