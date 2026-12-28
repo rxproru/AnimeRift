@@ -11121,6 +11121,45 @@ FM('Nanika',{name:'Nanika',cry:'Aiai~',aura:'#b74b70',darkAura:true,power:1.15,
   kit:[K('Nanika',3,'darkgaze','naGaze',{col:'#b74b70',dmg:16}),K('Nanika',4,'darkspiral','naSpiral',{col:'#b74b70',dmg:12}),K('Nanika',5,'handgrab','naHand',{col:'#b74b70',dmg:14,R:'confuse'})]});
 })();
 </script>
+<!--@@COMBOS-->
+<script>
+'use strict';
+// ===== Sistema de combos: premia encadenar golpes y rematar con un especial =====
+// - Repetir el mismo golpe normal rinde cada vez menos (cola de los últimos 6 golpes acertados).
+// - Un golpe normal que acierta acorta la recuperación y deja 0,3 s para cancelar en un especial.
+// - Hasta tres golpes normales DISTINTOS seguidos retienen al rival cerca para poder seguir; repetir el mismo no lo retiene.
+// - Un especial que conecta con 2 o más golpes previos en la cadena (al menos uno normal) gana +7 % por golpe, hasta +35 %.
+//   Un combo de solo dos golpes (normal + especial) no da bonus.
+(()=>{
+const CFG=window.COMBO_CFG={window:1.0,stale:.1,staleMin:.55,staleQueue:6,per:.07,cap:.35,cancel:.3,holdNormals:3};
+const say=(f,text,color)=>game.messages.push({text,x:f.x,y:f.y-150,life:.8,color});
+const _d=damage;
+damage=function(t,a,amt,dir,face,energy,source){
+  if(!t||!a||t===a||!(amt>0)||!game||!game.fighters)return _d.apply(this,arguments);
+  const now=game.time;let ch=a.__ch;
+  if(!ch||ch.t!==t||now-ch.last>CFG.window)ch=a.__ch={t,n:0,normals:0,keys:new Set(),last:now,msg:-9};
+  const isN=source==='normal',isS=source==='effect';let mult=1,bonus=0;
+  const key=(dir||'forward')+(a.grounded?'':'-aire');
+  if(isN){const q=a.__stale||(a.__stale=[]),cnt=q.filter(k=>k===key).length;mult*=Math.max(CFG.staleMin,1-CFG.stale*cnt);}
+  if(isS&&ch.n>=2&&ch.normals>=1){bonus=Math.min(CFG.cap,CFG.per*(ch.n-1));mult*=1+bonus;}
+  const hp=t.hp;const r=_d.call(this,t,a,amt*mult,dir,face,energy,source);
+  if(t.hp<hp){ch.n++;ch.last=now;t.__ch=null;
+    if(isN){a.__stale.push(key);if(a.__stale.length>CFG.staleQueue)a.__stale.shift();ch.normals++;const fresh=!ch.keys.has(key);ch.keys.add(key);
+      if(ch.normals<=CFG.holdNormals&&(fresh||ch.normals===1)){t.vx*=.5;t.vy*=.6;t.stun=Math.max(t.stun||0,.34);a.cooldown=Math.min(a.cooldown||0,.2);}
+      a.__cancel=now+CFG.cancel;
+      if(mult<.8&&now-ch.msg>.6){ch.msg=now;say(a,'GOLPE REPETIDO −'+Math.round((1-mult)*100)+'%','#9aa3b8');}}
+    if(bonus>0&&now-ch.msg>.3){ch.msg=now;say(a,'COMBO ×'+ch.n+'  +'+Math.round(bonus*100)+'%','#ffd86a');}
+    a.__comboBest=Math.max(a.__comboBest||0,ch.n);}
+  return r;};
+// cancelar un golpe normal acertado en un especial
+const _pa=performAttack;
+performAttack=function(f,input,special){
+  if(special&&f.__cancel>game.time&&f.cooldown>0&&!(f.stun>0)&&!f.blocking){f.cooldown=0;f.dashLock=0;f.__cancel=0;f.__canceled=game.time;}
+  return _pa.apply(this,arguments);};
+// explicación en la ayuda del combate
+document.querySelectorAll('*').forEach(el=>{if(el.children.length===0&&el.textContent.startsWith('Usa el dash para entrar'))el.textContent+=' Combos: un golpe normal que acierta se puede cancelar en un especial; a partir del tercer golpe de la cadena el especial hace hasta un 35 % más. Repetir el mismo golpe hace cada vez menos daño.';});
+})();
+</script>
 </body>
 </html>
 
