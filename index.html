@@ -11604,6 +11604,157 @@ const _rs=renderSelection;renderSelection=function(){const r=_rs.apply(this,argu
 if(currentScreen==='select')renderSelection();
 })();
 </script>
+<!--@@SINERGIA-->
+<script>
+'use strict';
+// ===== Sinergias: parejas de luchador + asistencia con ulti combinada =====
+// Si tu asistencia es tu pareja, la ulti (R) cambia por un ataque conjunto mucho más destructivo y la asistencia recarga antes (6 s).
+(()=>{
+const AS=window.ASSIST,NV=window.__NV;if(!AS||!NV)return;const {NART}=NV;
+const P2=Math.PI*2,hs=i=>{const s=Math.sin(i*127.1+311.7)*43758.5453;return s-Math.floor(s);};
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+let X=null;const al=a=>{X.globalAlpha=cl(NV.getBA()*a);};
+const c=(x,y,r,col,a=1)=>{al(a);X.fillStyle=col;X.beginPath();X.arc(x,y,Math.max(.1,r),0,P2);X.fill();};
+const rg=(x,y,rx,ry,col,w=2,a=1,rot=0)=>{al(a);X.strokeStyle=col;X.lineWidth=w;X.beginPath();X.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot,0,P2);X.stroke();};
+const ln=(p,col,w=2,a=1)=>{al(a);X.strokeStyle=col;X.lineWidth=w;X.lineCap='round';X.lineJoin='round';X.beginPath();p.forEach((q,i)=>i?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]));X.stroke();};
+const pl=(p,col,a=1)=>{al(a);X.fillStyle=col;X.beginPath();p.forEach((q,i)=>i?X.lineTo(q[0],q[1]):X.moveTo(q[0],q[1]));X.closePath();X.fill();};
+const gl=(x,y,r,col,a=.6)=>{if(r<1)return;X.save();X.globalCompositeOperation='lighter';al(a);const g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col+'00');X.fillStyle=g;X.fillRect(x-r,y-r,2*r,2*r);X.restore();};
+const zz=(x1,y1,x2,y2,s,col,w=2,a=1,n=7,amp=22)=>{const p=[[x1,y1]];for(let i=1;i<n;i++){const k=i/n;p.push([x1+(x2-x1)*k+(hs(s+i)-.5)*amp,y1+(y2-y1)*k+(hs(s+i+9)-.5)*amp]);}p.push([x2,y2]);ln(p,col,w,a);};
+const add=()=>{X.globalCompositeOperation='lighter';};
+const seed=()=>Math.floor(game.time*30);
+const rays=(n,r0,r1,col,w,a,rot=0)=>{for(let i=0;i<n;i++){const q=rot+i/n*P2;ln([[Math.cos(q)*r0,Math.sin(q)*r0],[Math.cos(q)*r1,Math.sin(q)*r1]],col,w,a);}};
+const star=(r,col,a,rot)=>{const p=[];for(let i=0;i<8;i++){const q=rot+i/8*P2,d=i%2?r*.25:r;p.push([Math.cos(q)*d,Math.sin(q)*d]);}pl(p,col,a);};
+
+// ---------- las parejas ----------
+const SYN=window.SYNERGY=[
+  {a:'Goku',b:'Vegeta',name:'Final Kamehameha',col:'#8ad8ff',col2:'#ffe27a',cry:'¡FINAL... KAMEHAMEHA!',run:gv,
+   desc:'Kamehameha y Final Flash a la vez, como contra el Trío del Peligro: un rayo que cruza todo el escenario y estalla.'},
+  {a:'Luffy',b:'Zoro',name:'Cañón de 300 libras',col:'#ff5a3a',col2:'#7aff9a',cry:'¡CAÑÓN DE 300 LIBRAS!',run:lz,
+   desc:'el puño de Luffy y el cañón de 108 libras de Zoro salen juntos: una onda gigante que arrastra y revienta.'},
+  {a:'Kirito',b:'Asuna',name:"Starburst Stream × Mother's Rosario",col:'#7affe8',col2:'#ff8ab8',cry:'¡AHORA, ASUNA!',run:ka,
+   desc:"Kirito y Asuna rodean al rival: los tajos del Starburst Stream y las once estocadas del Mother's Rosario, que acaban en cruz."}];
+const pairOf=(i1,i2)=>{const a=characters[i1]?.name,b=characters[i2]?.name;return SYN.find(s=>(s.a===a&&s.b===b)||(s.a===b&&s.b===a));};
+AS.pairOf=pairOf;
+
+// ---------- ayudas ----------
+const E=(f,art,o)=>identityEffect(f,art,{ultimate:true,energyShot:false,damage:0,...o});
+const lockMain=(f,dur,x,y,face)=>{if(x!=null){f.x=x;f.y=y;}const X0=f.x,Y0=f.y;if(face)f.face=face;
+  E(f,'synLock',{x:X0,y:Y0,width:4,height:4,duration:dur,tick:()=>{f.x=X0;f.y=Y0;f.vx=0;f.vy=0;f.action=Math.max(f.action||0,.08);f.invincible=Math.max(f.invincible||0,.15);if(face)f.face=face;}}).__sk=1;};
+const body=(f,id,x,y,face,dur,pose)=>{const e=E(f,'synBody',{x,y,width:60,height:110,duration:dur});e.__synBody={id,x,y,face,pose,dur};e.__sk=1;return e.__synBody;};
+const hold=(f,t,dur,x)=>E(f,'synHold',{x:t.x,y:t.y,width:4,height:4,duration:dur,tick:()=>{if(x!=null)t.x=x;t.vx=0;t.vy=Math.min(t.vy||0,0)*.2;t.stun=Math.max(t.stun||0,.3);}});
+
+// 1 · Goku + Vegeta: Final Kamehameha
+function gv(f,t,S){const fc=f.face,x0=f.x,y0=f.y,by=y0-60;lockMain(f,3.0);body(f,S.id,x0-fc*62,y0-24,fc,3.0,'special');
+  const sx=x0+fc*42,ex=fc>0?1300:-100,len=Math.abs(ex-sx);
+  E(f,'synGVcharge',{x:sx,y:by,width:140,height:140,face:fc,duration:1.05});
+  E(f,'synGVbeam',{x:(sx+ex)/2,y:by,width:len,height:160,face:fc,damage:6,pulse:.2,delay:1.0,duration:2.3,breakShield:true,barrage:true,
+    tick:e=>{if(e.age<e.delay)return;for(const q of foesOf(f))if(Math.abs(q.y-48-by)<120&&(q.x-sx)*fc>-30){q.vx=fc*70;q.vy*=.2;q.stun=Math.max(q.stun||0,.25);}}});
+  E(f,'synGVboom',{x:t.x,y:t.y-50,width:340,height:340,damage:26,delay:2.45,duration:3.1,breakShield:true,
+    tick:e=>{if(e.age<e.delay){const inLine=Math.abs(t.y-48-by)<160&&(t.x-sx)*fc>-30;e.x=inLine?t.x:sx+fc*420;e.y=inLine?t.y-50:by;}},
+    onConnect:()=>{for(const q of foesOf(f)){q.vx=fc*950;q.vy=-720;}game.shake=.8;}});}
+// 2 · Luffy + Zoro: Cañón de 300 libras
+function lz(f,t,S){const fc=f.face,x0=f.x,y0=f.y;lockMain(f,2.0);body(f,S.id,x0-fc*46,y0,fc,2.3,'special');
+  E(f,'synLZwind',{x:x0,y:y0-55,width:230,height:180,face:fc,duration:.8});
+  const w=E(f,'synLZwave',{x:x0+fc*90,y:y0-62,vx:fc*720,face:fc,width:300,height:230,damage:12,pulse:.19,delay:.72,duration:1.45,breakShield:true,
+    onConnect:()=>{w.vx=fc*260;for(const q of foesOf(f))if(Math.abs(q.x-w.x)<190){q.vx=fc*260;q.vy=-60;q.stun=Math.max(q.stun||0,.3);}}});
+  E(f,'synLZblast',{x:t.x,y:t.y-50,width:360,height:320,face:fc,damage:34,delay:1.62,duration:2.3,breakShield:true,
+    tick:e=>{if(e.age<e.delay){const ahead=(t.x-x0)*fc>0&&Math.abs(t.x-x0)<900&&Math.abs(t.y-y0)<200;e.x=ahead?t.x:w.x+fc*60;e.y=ahead?t.y-50:w.y;}},
+    onConnect:()=>{for(const q of foesOf(f)){q.vx=fc*1050;q.vy=-680;}game.shake=.8;}});}
+// 3 · Kirito + Asuna: Starburst Stream × Mother's Rosario
+function ka(f,t,S){const d=Math.abs(t.x-f.x),fc=Math.sign(t.x-f.x)||f.face,near=d<560&&Math.abs(t.y-f.y)<220;const tx=near?t.x:f.x+fc*170,ty=near?t.y:f.y;
+  lockMain(f,3.25,Math.max(40,Math.min(1160,tx-fc*72)),ty,fc);body(f,S.id,Math.max(40,Math.min(1160,tx+fc*72)),ty,-fc,3.25,'attack');if(near)hold(f,t,3.0,tx);
+  E(f,'synKAopen',{x:tx,y:ty-60,width:300,height:300,face:fc,duration:.5});
+  for(let i=0;i<8;i++)E(f,'synKAstar',{x:tx,y:ty-50,width:180,height:180,face:fc,damage:4,delay:.3+i*.18,duration:.3+i*.18+.24,seed:i});
+  for(let i=0;i<5;i++)E(f,'synKArose',{x:tx,y:ty-50,width:170,height:170,face:-fc,damage:4.4,delay:1.85+i*.18,duration:1.85+i*.18+.22,seed:i});
+  E(f,'synKAcross',{x:tx,y:ty-50,width:320,height:320,face:fc,damage:26,delay:2.8,duration:3.35,breakShield:true,onConnect:()=>{for(const q of foesOf(f)){q.vx=fc*880;q.vy=-640;}game.shake=.7;}});}
+
+// ---------- la ulti cambia ----------
+const ready=f=>game&&!game.ended&&!game.paused&&!(game.countdown>0)&&f.ult>=100&&!(f.stun>0)&&!(f.dashLock>0)&&!(f.cooldown>0)&&!(f.action>0)&&!f.blocking&&f.lives>0&&!f.__out;
+const _au=activateUltimate;activateUltimate=function(f,...a){const S=f&&f.__as,P=S&&game&&pairOf(f.id,S.id);
+  if(!P||!ready(f))return _au.call(this,f,...a);
+  const t=foeOf(f);if(!t)return _au.call(this,f,...a);
+  f.ult=0;f.ultLock=3.4;f.cooldown=1.8;f.action=1.2;f.pose='special';f.attack=null;f.vx=0;S.cd=Math.max(S.cd,6);
+  game.ultimateBanner={owner:f.index,name:P.name,left:1.7};game.shake=.45;sound(80,.45,'sawtooth',.06);
+  game.__syn={owner:f.index,P,t0:game.time,dur:3.1};
+  if(typeof VIS!=='undefined'&&VIS){VIS.flash=Math.max(VIS.flash||0,.5);VIS.flashCol=P.col;}
+  game.messages.push({text:'✦ SINERGIA · '+P.cry,x:600,y:250,life:1.6,color:P.col2});
+  if(game.stats&&f.index===0)game.stats.ultUsed++;
+  try{P.run(f,t,S);}catch(err){}
+  return true;};
+// con su pareja, la asistencia recarga antes
+const _uf=updateFighter;updateFighter=function(f,input,dt){const r=_uf.apply(this,arguments);const S=f&&f.__as;if(S&&S.cd>6&&pairOf(f.id,S.id))S.cd=6;return r;};
+
+// ---------- dibujos (valen para los dos de cada pareja) ----------
+const ART={
+  synLock(){},synHold(){},
+  synGVcharge(e,t,R,fc){add();const k=cl(e.age/1);gl(0,0,40+k*70,'#8ad8ff',.8);c(0,0,10+k*24,'#ffffff',.9);gl(-fc*104,36,30+k*60,'#ffe27a',.8);c(-fc*104,36,8+k*18,'#fff6d0',.9);
+    for(let i=0;i<4;i++)zz(0,0,-fc*104,36,seed()+i*5,i%2?'#ffe27a':'#8ad8ff',2,.8,6,20);
+    for(let i=0;i<16;i++){const q=i/16*P2+e.age*3,d=(1-((e.age*1.6+i/16)%1))*140;c(Math.cos(q)*d,Math.sin(q)*d,2.5,i%2?'#8ad8ff':'#ffe27a',.9);}},
+  synGVbeam(e,t,R,fc,pre){if(pre)return;const w=e.width,h=e.height,k=cl((e.age-e.delay)/.25),L=w*k,o=-fc*w/2,fade=cl((e.duration-e.age)/.3);X.save();X.scale(fc,1);X.translate(-w/2,0);add();
+    const wob=1+Math.sin(e.age*40)*.06,H=h*wob*fade;
+    al(.55);X.fillStyle='#2a6aff';X.fillRect(0,-H*.55,L,H*1.1);al(.75);X.fillStyle='#8ad8ff';X.fillRect(0,-H*.38,L,H*.76);al(.95);X.fillStyle='#ffffff';X.fillRect(0,-H*.16,L,H*.32);
+    for(let j=0;j<2;j++){const p=[];for(let x=0;x<=L;x+=14)p.push([x,Math.sin(x*.025-e.age*18+j*Math.PI)*H*.42]);ln(p,j?'#ffe27a':'#ffd040',5,.9);}
+    for(let i=0;i<8;i++){const x=((e.age*900+i*160)%Math.max(1,L));rg(x,0,14,H*.62,'#e8f8ff',3,.7);}
+    for(let i=0;i<18;i++){const x=hs(i+seed())*L;c(x,(hs(i*3+seed())-.5)*H*1.3,2.5,i%2?'#ffffff':'#ffe27a',.9);}
+    gl(0,0,H*1.2,'#ffffff',.9);c(0,0,H*.55,'#ffffff',.9);rg(0,0,H*.7,H*.7,'#ffe27a',4,.8);X.restore();},
+  synGVboom(e,t,R,fc,pre){if(pre)return;add();const k=cl(t*1.3);gl(0,0,R*1.6*k,'#ffe27a',.8*(1-t));gl(0,0,R*1.1*k,'#8ad8ff',.8*(1-t));c(0,0,R*.6*k,'#ffffff',.85*(1-t));
+    for(let i=0;i<3;i++)rg(0,0,R*k*(1+i*.3),R*k*(1+i*.3)*.8,i?'#8ad8ff':'#ffffff',6-i*2,.85*(1-t));rays(20,R*.3*k,R*1.5*k,'#fff6d0',3,.8*(1-t),e.age);
+    X.globalCompositeOperation='source-over';for(let i=0;i<14;i++){const q=i/14*P2+hs(i);const d=R*1.2*k;pl([[Math.cos(q)*d,Math.sin(q)*d],[Math.cos(q)*d+6,Math.sin(q)*d+4],[Math.cos(q)*d-3,Math.sin(q)*d+8]],'#4a3a3a',.9*(1-t));}},
+  synLZwind(e,t,R,fc){X.save();X.scale(fc,1);add();for(let i=0;i<4;i++){const r=R*(.3+i*.18)*(1-((e.age*2)%1)*.3);X.beginPath();al(.7);X.strokeStyle=i%2?'#ffffff':'#7aff9a';X.lineWidth=3;X.arc(-20,0,r,e.age*8+i,e.age*8+i+2.4);X.stroke();}
+    for(let i=0;i<3;i++)ln([[-30,-30+i*30],[60,-40+i*30]],'#e8fff0',2,.6);X.globalCompositeOperation='source-over';X.restore();},
+  synLZwave(e,t,R,fc,pre){if(pre)return;X.save();X.scale(fc,1);const H=e.height/2,fade=cl((e.duration-e.age)/.3);add();gl(0,0,R*1.2,'#7aff9a',.35*fade);
+    for(let j=0;j<3;j++){X.beginPath();al(.9*fade);X.strokeStyle=j===1?'#ffffff':'#7aff9a';X.lineWidth=12-j*3;X.arc(-R*.3-j*24,0,H*(.95-j*.12),-1.25,1.25);X.stroke();}
+    for(let i=0;i<6;i++)ln([[-R*.6-i*18,-H*.6+i*H*.24],[-R*1.3-i*30,-H*.6+i*H*.24]],'#e8fff0',3,.6*fade);
+    for(let i=0;i<3;i++)zz(-R*.2,0,R*.5,(hs(i+seed())-.5)*H*1.6,seed()+i*7,i%2?'#ff2a3a':'#1a0a10',3,.85*fade,6,18);
+    X.globalCompositeOperation='source-over';al(fade);X.fillStyle='#f4c8a0';X.fillRect(-R*.15,-26,R*.55,52);X.fillStyle='#c82a2a';X.fillRect(-R*.2,-30,18,60);
+    X.fillStyle='#ffd8b8';X.fillRect(R*.38,-34,46,68);X.fillStyle='#e8b090';for(let i=0;i<4;i++)X.fillRect(R*.38+46,-30+i*16,10,12);X.restore();},
+  synLZblast(e,t,R,fc,pre){if(pre)return;add();const k=cl(t*1.4);gl(0,0,R*1.5*k,'#ff5a3a',.7*(1-t));c(0,0,R*.55*k,'#ffffff',.85*(1-t));
+    for(let i=0;i<3;i++)rg(0,0,R*k*(.9+i*.3),R*k*(.9+i*.3)*.6,i===1?'#7aff9a':'#ffffff',6-i*2,.85*(1-t));
+    for(let i=0;i<8;i++){const q=i/8*P2+e.age;zz(0,0,Math.cos(q)*R*1.2*k,Math.sin(q)*R*k,seed()+i*3,i%2?'#ff2a3a':'#1a0a10',3,.85*(1-t),6,22);}
+    ln([[-R*k,-R*k*.6],[R*k,R*k*.6]],'#7aff9a',6,.8*(1-t));ln([[-R*k,R*k*.6],[R*k,-R*k*.6]],'#ffffff',4,.8*(1-t));},
+  synKAopen(e,t,R){add();rg(0,0,R*t,R*t*.35,'#7affe8',4,1-t);rg(0,0,R*t*.8,R*t*.28,'#ff8ab8',3,1-t);rays(12,R*.2,R*t,'#ffffff',2,.6*(1-t),e.age);},
+  synKAstar(e,t,R,fc,pre){if(pre)return;add();const q=hs(e.seed||0)*P2;X.save();X.rotate(q);const a=1-t;
+    X.beginPath();al(.9*a);X.strokeStyle='#0a0a1a';X.lineWidth=10;X.arc(0,0,R*.8,-1.1,1.1);X.stroke();X.beginPath();al(.95*a);X.strokeStyle='#7affe8';X.lineWidth=5;X.arc(0,0,R*.7,Math.PI-1.1,Math.PI+1.1);X.stroke();
+    ln([[-R*.9,0],[R*.9,0]],'#e8ffff',3,.9*a);X.restore();gl(0,0,R*.6,'#7affe8',.5*a);for(let i=0;i<8;i++){const s=hs(i+e.seed*9)*P2;c(Math.cos(s)*R*t,Math.sin(s)*R*t,2.5,'#ffffff',a);}},
+  synKArose(e,t,R,fc,pre){if(pre)return;add();const a=1-t,q=(hs(e.seed+3)-.5)*1.2;X.save();X.scale(fc,1);X.rotate(q);
+    ln([[-R*1.1,0],[0,0]],'#ff8ab8',6,.9*a);ln([[-R*1.1,0],[0,0]],'#ffffff',2,.95*a);X.restore();star(22+18*(1-t),'#ffffff',.95*a,e.age*6);star(14,'#ff8ab8',.9*a,-e.age*4);gl(0,0,R*.5,'#ff8ab8',.55*a);
+    for(let i=0;i<6;i++){const s=i/6*P2+e.age*2;pl([[Math.cos(s)*R*.5*t,Math.sin(s)*R*.5*t],[Math.cos(s)*R*.5*t+5,Math.sin(s)*R*.5*t+3],[Math.cos(s)*R*.5*t,Math.sin(s)*R*.5*t+7]],'#ffc0d8',.85*a);}},
+  synKAcross(e,t,R,fc,pre){if(pre)return;add();const k=cl(t*2),a=1-t;gl(0,0,R*1.3*k,'#ff8ab8',.6*a);
+    X.fillStyle='#ffffff';al(.95*a);X.fillRect(-R*k,-14,R*2*k,28);X.fillRect(-14,-R*k,28,R*2*k);al(.6*a);X.fillStyle='#ff8ab8';X.fillRect(-R*k*1.1,-26,R*2.2*k,52);X.fillRect(-26,-R*k*1.1,52,R*2.2*k);
+    X.save();X.rotate(Math.PI/4);al(.7*a);X.fillStyle='#7affe8';X.fillRect(-R*k*.8,-6,R*1.6*k,12);X.fillRect(-6,-R*k*.8,12,R*1.6*k);X.restore();
+    for(let i=0;i<3;i++)rg(0,0,R*k*(.6+i*.25),R*k*(.6+i*.25),i%2?'#7affe8':'#ffffff',4,.8*a);for(let i=0;i<20;i++){const s=hs(i)*P2;star(5,i%2?'#ffffff':'#ff8ab8',a,s+e.age*5);}}};
+const wrapArt=fn=>(e,t,R,fc,pre)=>{X=ctx;X.save();try{fn(e,t,R,fc,pre);}finally{X.restore();}};
+for(const s of SYN)for(const n of [s.a,s.b]){NART[n]=NART[n]||{};for(const [k,fn] of Object.entries(ART))NART[n][k]=wrapArt(fn);}
+
+// compañero en pantalla durante la ulti
+{const _de=drawEffect;drawEffect=function(e,...a){if(e&&e.__synBody){const B=e.__synBody,k=e.age,al2=Math.max(0,Math.min(1,k/.15,(B.dur-k)/.25)),col=characters[B.id].color||'#fff';
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35*al2;const g=ctx.createRadialGradient(B.x,B.y-50,0,B.x,B.y-50,90);g.addColorStop(0,col);g.addColorStop(1,col+'00');ctx.fillStyle=g;ctx.fillRect(B.x-90,B.y-140,180,180);ctx.restore();
+  try{drawAnimeModel(ctx,B.id,B.x,B.y,2,B.face,B.pose,game.time,al2);}catch(err){}return;}
+  return _de.call(this,e,...a);};}
+// fondo de la escena de la ulti combinada
+{const _bg=background;background=function(context,width,height,...rest){const r=_bg.call(this,context,width,height,...rest);const Q=game&&game.__syn;
+  if(!Q||context!==ctx||width!==1200||game.ended)return r;const k=game.time-Q.t0;if(k>Q.dur){game.__syn=null;return r;}
+  const e=Math.min(1,k/.25)*Math.min(1,(Q.dur-k)/.45),u=game.fighters[Q.owner],P=Q.P;X=context;X.save();
+  try{X.globalAlpha=.72*e;X.fillStyle='#05060f';X.fillRect(-200,-200,1600,1100);
+    const gr=X.createRadialGradient(u.x,u.y-60,10,u.x,u.y-60,700);gr.addColorStop(0,P.col+'aa');gr.addColorStop(.5,P.col2+'33');gr.addColorStop(1,'#00000000');X.globalAlpha=e;X.fillStyle=gr;X.fillRect(-200,-200,1600,1100);
+    X.globalCompositeOperation='lighter';for(let i=0;i<36;i++){const q=i/36*P2+k*.4;X.globalAlpha=.25*e;X.strokeStyle=i%2?P.col:P.col2;X.lineWidth=2+hs(i)*4;X.beginPath();X.moveTo(u.x+Math.cos(q)*120,u.y-60+Math.sin(q)*120);X.lineTo(u.x+Math.cos(q)*1400,u.y-60+Math.sin(q)*1400);X.stroke();}
+    for(let i=0;i<40;i++){const x=(hs(i)*1300+k*(60+hs(i+2)*200))%1300-50,y=(hs(i+7)*700-k*80*hs(i+3)+700)%700;X.globalAlpha=.8*e;X.fillStyle=i%3?P.col2:'#ffffff';X.fillRect(x,y,3,3);}
+  }catch(err){}finally{X.restore();}return r;};}
+
+// marcador: aviso de sinergia junto a la asistencia
+{const _dh=drawHud;drawHud=function(f,...a){const r=_dh.call(this,f,...a);const S=f&&f.__as;const P=S&&pairOf(f.id,S.id);
+  if(P&&!f.__out&&AS.on){const x=hudX(f.index);text('✦ SINERGIA · ULTI: '+P.name.toUpperCase(),x,182+38,11,P.col2);}return r;};}
+
+// pantalla de selección: avisa de la sinergia y enseña las parejas
+document.head.insertAdjacentHTML('beforeend','<style>.syn-tag{display:block;margin-top:3px;font:800 11px "DM Sans",sans-serif;color:#ffe27a}.syn-tag.off{color:#8a8a9a;font-weight:600}</style>');
+const _rs=renderSelection;renderSelection=function(){const r=_rs.apply(this,arguments);
+  [$('playerPreview'),$('enemyPreview'),$('thirdPreview')].forEach((el,i)=>{const slot=el&&el.querySelector('.as-slot div');if(!slot)return;
+    const P=pairOf(selected[i],AS.pick[i]);const s=document.createElement('span');s.className='syn-tag'+(P?'':' off');
+    s.textContent=P?'✦ SINERGIA · la ulti pasa a ser '+P.name:'Sinergias: '+SYN.map(p=>p.a+' + '+p.b).join(' · ');if(P)s.title=P.desc;slot.appendChild(s);});
+  return r;};
+if(currentScreen==='select')renderSelection();
+})();
+</script>
 </body>
 </html>
 
