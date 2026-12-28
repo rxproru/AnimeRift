@@ -437,7 +437,7 @@ function capMarks(s,mark,max=3){s.marks.push(mark);while(s.marks.length>max){con
 function aliveMarks(s){s.marks=s.marks.filter(e=>e.life>0);return s.marks;}
 function identityCast(f,direction){
   if(!characters[f.id].identity)return false;
-  const s=sig(f),t=game.fighters[1-f.index],name=characters[f.id].name,face=f.face;
+  const s=sig(f),t=foeOf(f),name=characters[f.id].name,face=f.face;
   const k=direction==='up'?1:direction==='down'?2:0;
   const floor=game.platforms[0],gy=floor.y-32;
   const aimX=Math.max(floor.x+25,Math.min(floor.x+floor.w-25,t.x));
@@ -807,7 +807,7 @@ function drawIdentityLinks(){
   for(const f of game.fighters){const s=f.signatureState;if(!s)continue;
     const name=characters[f.id].name;ctx.save();ctx.strokeStyle=characters[f.id].color+'77';ctx.lineWidth=2;ctx.setLineDash([5,6]);
     if(['Gran Sacerdote','Veldanava','Yuno'].includes(name)&&s.marks.length>1){ctx.beginPath();s.marks.forEach((a,i)=>i?ctx.lineTo(a.x,a.y):ctx.moveTo(a.x,a.y));if(name==='Gran Sacerdote')ctx.closePath();ctx.stroke();}
-    if(['Lara Tybur','Yuki','Gabriel Miller'].includes(name)){ctx.beginPath();ctx.moveTo(f.x,f.y-40);const a=s.marks[0]||(s.link>game.time?{x:game.fighters[1-f.index].x,y:game.fighters[1-f.index].y-48}:null);if(a){ctx.quadraticCurveTo((f.x+a.x)/2,Math.max(f.y,a.y)+25,a.x,a.y);ctx.stroke();}}
+    if(['Lara Tybur','Yuki','Gabriel Miller'].includes(name)){ctx.beginPath();ctx.moveTo(f.x,f.y-40);const a=s.marks[0]||(s.link>game.time?{x:foeOf(f).x,y:foeOf(f).y-48}:null);if(a){ctx.quadraticCurveTo((f.x+a.x)/2,Math.max(f.y,a.y)+25,a.x,a.y);ctx.stroke();}}
     ctx.restore();
   }
 }
@@ -1144,7 +1144,7 @@ function drawAnimeModel(ctx,id,x,y,scale=2,face=1,pose='idle',time=0,alpha=1){
 'use strict';
 // ===== PODERES: lo que hace el botón de ulti en los luchadores sin ulti =====
 // El estado (fighter.power) son solo datos, para que viaje por el modo online.
-const rivalOf=f=>game.fighters[1-f.index];
+const rivalOf=f=>foeOf(f);
 const clampStage=x=>Math.max(70,Math.min(1130,x));
 const onStage=p=>{const floor=game.platforms[0];return p.x>floor.x&&p.x<floor.x+floor.w&&p.y<=floor.y+1;}; // para no teletransportar a nadie al vacío
 const say=(f,msg,color='#ffe8ad')=>game.messages.push({text:msg,x:f.x,y:f.y-135,life:.9,color});
@@ -1268,7 +1268,7 @@ const powers={
 const hasButtonAbility=name=>!!(ultimates[name]||powers[name]);
 const powerDef=f=>f&&f.power?powers[f.power.key]:null;
 function powerStat(f,name,fallback){const d=powerDef(f);return d?.self?.[name]??fallback;}
-function rivalEffect(f){const d=powerDef(game.fighters[1-f.index]);return d?.rival||{};}
+function rivalEffect(f){const d=powerDef(foeOf(f));return d?.rival||{};}
 function powerSpeed(f){
   const d=powerDef(f),s=f.power;
   return (d?.self?.rooted?0:1)*(d?.self?.speed??1)*(d?.speedNow?d.speedNow(f):1)*(s?.copySpeed||1)*(1+(f.evolution||0)*.08)*(rivalEffect(f).speed??1);
@@ -1437,7 +1437,7 @@ function activateUltimate(f){
   f.ult=0;f.ultLock=2.8;f.cooldown=1.5;f.action=.65;f.pose='special';f.attack=null;
   if(game.stats&&f.index===0)game.stats.ultUsed++;
   game.ultimateBanner={owner:f.index,name:data[0],left:1.25};game.shake=.3;sound(95,.3,'sawtooth',.05);
-  const t=game.fighters[1-f.index],face=f.face,name=characters[f.id].name;
+  const t=foeOf(f),face=f.face,name=characters[f.id].name;
   const fx=(art,o={})=>identityEffect(f,art,{ultimate:true,ultName:name,energyShot:true,damage:0,delay:0,duration:.8,width:160,height:120,...o});
   const hit=(art,o={})=>fx(art,{x:f.x+face*80,y:f.y-48,damage:20,width:160,height:120,energyShot:false,delay:.15,duration:.45,...o});
   const beam=(art,x,y,ex,ey,dmg,delay,o={})=>fx(art,{x:(x+ex)/2,y:(y+ey)/2,width:Math.abs(ex-x)+25,height:Math.abs(ey-y)+35,segment:[x,y,ex,ey],damage:dmg,delay,duration:delay+.24,cancelOnHit:true,...o});
@@ -2214,7 +2214,7 @@ function castSpecial(f, direction) {
   if(!f.__noCanon&&typeof canonCast==='function'&&canonCast(f,direction))return;
   if(f.id>=18){castExpanded(f,direction);return;}
   if(f.id>=14){castExtraSpecial(f,direction);return;}
-  const t=game.fighters[1-f.index], face=f.face;
+  const t=foeOf(f), face=f.face;
   const fx=(type,opts={})=>effect(f,type,opts);
   const air=(vy=-650)=>{f.recovery=true;f.grounded=false;f.vy=vy;};
   const boost=f.focusPower||0;
@@ -2308,7 +2308,7 @@ function updateEffects(dt) {
   for (const e of game.effects) {
     e.life -= dt; e.age += dt;
     const owner = game.fighters[e.owner];
-    const target = game.fighters[1 - e.owner];
+    let target = foeOf(owner);const __foes=foesOf(owner),__multi=__foes.length>1;
     if (e.follow) { e.x = owner.x + owner.face*(e.front||0); e.y = owner.y - 48; }
     if((e.swordArt || e.type==='normalBlade') && owner.stun>0){e.life=0;continue;}
     if(e.swordStep!==undefined && e.age>=e.delay && e.swordStep>(owner.swordHits||0)){e.life=0;continue;}
@@ -2317,7 +2317,8 @@ function updateEffects(dt) {
     if(e.hunt) {e.face=Math.sign(target.x-e.x)||1;e.x+=e.face*Math.min(Math.abs(target.x-e.x),dt*190);e.y+=(target.y-48-e.y)*Math.min(1,dt*4);}
     if(e.age>=e.delay){e.x += e.vx * dt;e.y+=(e.vy||0)*dt;}
     if(e.pull && target.invincible<=0 && Math.hypot(target.x-e.x,target.y-48-e.y)<e.width/2){target.x+=Math.sign(e.x-target.x)*dt*e.pull;target.y+=Math.sign(e.y-(target.y-48))*dt*e.pull*.3;}
-    if(e.pulse && e.age>=(e.nextHit||e.delay)){e.hit=false;e.nextHit=e.age+e.pulse;}
+    if(e.pulse && e.age>=(e.nextHit||e.delay)){e.hit=false;e.__h=null;e.nextHit=e.age+e.pulse;}
+    for(const __t of __foes){target=__t;if(__multi)e.hit=!!(e.__h&&e.__h[__t.index]);try{
     if (e.age < e.delay || e.hit || e.damage <= 0) continue;
     if(identityFieldIntercept(e))continue;
     const capture = e.energyShot && (e.segment ? distanceToSegment(target.x,target.y-48,...e.segment)<95 : (['zoltraak','megiddo'].includes(e.type)
@@ -2353,6 +2354,8 @@ function updateEffects(dt) {
         if(e.accelerate){e.pulse=Math.max(.08,e.pulse-.02);owner.vx=owner.face*340;target.vx=owner.face*90;target.vy=-35;}
       }
     }
+    }finally{if(__multi&&e.hit)(e.__h||(e.__h={}))[__t.index]=true;}}
+    if(__multi)e.hit=!!(e.__h&&Object.keys(e.__h).length);
   }
   game.effects = game.effects.filter(e => e.life > 0);
 }
@@ -2515,8 +2518,7 @@ function updateFighter(fighter, input, dt) {
   }
   if (fighter.attack) {
     fighter.attack.time += dt;
-    const target = game.fighters[1 - fighter.index];
-    if (!fighter.attack.hit && fighter.attack.time >= (fighter.attack.startup??.055) && fighter.attack.time <= (fighter.attack.activeEnd??Infinity) && overlaps(attackBox(fighter), hurtbox(target))) {
+    for (const target of foesOf(fighter)) if (!fighter.attack.hit && fighter.attack.time >= (fighter.attack.startup??.055) && fighter.attack.time <= (fighter.attack.activeEnd??Infinity) && overlaps(attackBox(fighter), hurtbox(target))) {
       damage(target, fighter, fighter.attack.damage, fighter.attack.direction, fighter.face,false,'normal');
       fighter.attack.hit = true;
     }
@@ -2525,7 +2527,7 @@ function updateFighter(fighter, input, dt) {
 }
 
 function loseLife(fighter) {
-  const opponent = game.fighters[1 - fighter.index];
+  const opponent = game.fighters.length>2&&fighter.__lastBy!=null&&fighter.__lastBy!==fighter.index&&game.fighters[fighter.__lastBy]?game.fighters[fighter.__lastBy]:foeOf(fighter);
   particles(Math.max(40, Math.min(1160, fighter.x)), Math.min(630, fighter.y - 30), characters[fighter.id].color, 40);
   game.shake = .35;
   opponent.kos++;
@@ -2537,7 +2539,7 @@ function loseLife(fighter) {
   if (fighter.lives > 0 || mode === 'practice') {
     endPower(fighter,true);fighter.evolution=0;
     {const other=rivalOf(fighter).power;if(other){other.rot=0;if(other.key==='Yoriichi')other.marks=0;}}
-    Object.assign(fighter, { ult:0,ultLock:0,ultAvatar:null,signatureState:null,nameWeak:null,expandedHeal:null,rewindAnchor:null,slowTime:0,x: fighter.index ? 780 : 420, y: 170, vx: 0, vy: 0, hp: 100, shield: 100, energy: 100, invincible: 2.2, stun: 0, attack: null, cooldown: .3, action: 0, jumps: 0, grounded: false, recovery: false, dodge: 0, absorb: 0, reflect: 0, float: 0, heal: 0, dive: false, blocking: false, dashTime:0, dashLock:0, dashCooldown:0, airDash:false, charging:0, focusPower:0, storedPower:0, analysis:0, parry:0, tether:null, slime:0, iron:0, antiMagic:0, heroLanding:false, markUntil:0, vorpal:0, swordHits:0, bladeCombo:0, bladeUntil:0 });
+    Object.assign(fighter, { ult:0,ultLock:0,ultAvatar:null,signatureState:null,nameWeak:null,expandedHeal:null,rewindAnchor:null,slowTime:0,x: spawnX(fighter.index), y: 170, vx: 0, vy: 0, hp: 100, shield: 100, energy: 100, invincible: 2.2, stun: 0, attack: null, cooldown: .3, action: 0, jumps: 0, grounded: false, recovery: false, dodge: 0, absorb: 0, reflect: 0, float: 0, heal: 0, dive: false, blocking: false, dashTime:0, dashLock:0, dashCooldown:0, airDash:false, charging:0, focusPower:0, storedPower:0, analysis:0, parry:0, tether:null, slime:0, iron:0, antiMagic:0, heroLanding:false, markUntil:0, vorpal:0, swordHits:0, bladeCombo:0, bladeUntil:0 });
   }
 }
 
@@ -2548,7 +2550,7 @@ function update(dt) {
   game.time += dt;
   tickCampaign(dt);
   game.shake = Math.max(0, game.shake - dt);
-  game.fighters.forEach((fighter, i) => updateFighter(fighter, i === 0 || mode === 'versus' ? inputForPlayer(i) : botInput(fighter, game.fighters[0], dt), dt));
+  game.fighters.forEach((fighter, i) => updateFighter(fighter, isHuman(i) ? inputForPlayer(i) : botInput(fighter, foeOf(fighter), dt), dt));
   for (const projectile of game.projectiles) {
     if(projectile.decelerate)projectile.vx*=Math.pow(.994,dt*60);
     if(projectile.boomerang && projectile.age>.55 && !projectile.returned){projectile.vx*=-1;projectile.returned=true;projectile.struck=false;}
@@ -2558,7 +2560,7 @@ function update(dt) {
     projectile.life -= dt;
     if(projectile.cutsMagic){if(Math.random()<.6)particles(projectile.x-Math.sign(projectile.vx)*20,projectile.y+(Math.random()-.5)*50,Math.random()<.5?'#f06488':'#160e25',1);for(const o of game.projectiles)if(o.owner!==projectile.owner&&o.life>0&&Math.hypot(o.x-projectile.x,o.y-projectile.y)<projectile.radius+(o.radius||20)){o.life=0;particles(o.x,o.y,'#262130',14);impactBurst(game.fighters[projectile.owner],o.x,o.y,'#f06488',150,.2);game.messages.push({text:'¡ANTIMAGIA!',x:o.x,y:o.y-30,life:.8,color:'#f06488'});}}
     if(identityFieldIntercept(projectile,true))continue;
-    const target = game.fighters[1 - projectile.owner];
+    const target = foeOf(game.fighters[projectile.owner],projectile);
     const distance = Math.hypot(target.x - projectile.x, target.y - 50 - projectile.y);
     if(distance<100&&identityIncomingEnergy(target,projectile))continue;
     if(target.antiMagic>0 && distance<110){projectile.life=0;rejectEnergy(target);continue;}
@@ -2586,7 +2588,7 @@ function update(dt) {
   game.projectiles = game.projectiles.filter(p => p.life > 0 && p.x > -100 && p.x < 1300);
   updateEffects(dt);
   for (const fighter of game.fighters) if (fighter.hp <= 0 || fighter.y > 800 || fighter.x < -160 || fighter.x > 1360 || fighter.y < -350) loseLife(fighter);
-  if (mode !== 'practice' && game.fighters.some(f => f.lives <= 0)) {
+  if (mode !== 'practice' && (game.fighters.length>2 ? game.fighters.filter(f=>f.lives>0).length<=1 : game.fighters.some(f => f.lives <= 0))) {
     const alive = game.fighters.filter(f => f.lives > 0);
     endMatch(alive.length === 1 ? alive[0] : null);
   }
@@ -2616,13 +2618,13 @@ function text(value, x, y, size = 20, color = '#fff5e8', align = 'left') {
 }
 
 function drawHud(fighter) {
-  const right = fighter.index === 1;
-  const x = right ? 855 : 35;
+  const right = fighter.index >= 1;
+  const x = hudX(fighter.index);
   const c = characters[fighter.id];
   drawUltimateHud(fighter,x);
   ctx.fillStyle = '#171725e8'; ctx.fillRect(x - 12, 20, 322, 116);
-  ctx.fillStyle = right ? '#ff537e' : '#d9fb6b'; ctx.fillRect(x - 12, 20, 4, 116);
-  text(`${right ? mode === 'versus' ? 'J2' : 'CPU' : 'J1'}  ${c.name.toUpperCase()}`, x, 49, 25, c.color);
+  ctx.fillStyle = hudCol(fighter.index); ctx.fillRect(x - 12, 20, 4, 116);
+  text(`${hudTag(fighter.index)}  ${c.name.toUpperCase()}`, x, 49, 25, c.color);
   text(typeof hudHp==='function'?hudHp(fighter):`${Math.ceil(fighter.hp)} / 100`, x + 285, 49, 18, '#fff4e6', 'right');
   ctx.fillStyle = '#3e3342'; ctx.fillRect(x, 61, 285, 15);
   ctx.fillStyle = fighter.hp < 30 ? '#ff537e' : c.color; ctx.fillRect(x, 61, 285 * fighter.hp / 100, 15);
@@ -2630,7 +2632,7 @@ function drawHud(fighter) {
   ctx.fillStyle = '#90bfff'; ctx.fillRect(x, 82, 138 * fighter.shield / 100, 5);
   ctx.fillStyle = '#d8a2ff'; ctx.fillRect(x + 147, 82, 138 * fighter.energy / 100, 5);
   text('ESCUDO', x, 101, 10, '#a4bfe3'); text('ENERGÍA', x + 147, 101, 10, '#d8a2ff');
-  text(mode === 'practice' ? 'VIDAS ∞' : '● '.repeat(Math.max(0, fighter.lives)), x, 122, 18, right ? '#ff537e' : '#d9fb6b');
+  text(mode === 'practice' ? 'VIDAS ∞' : '● '.repeat(Math.max(0, fighter.lives)), x, 122, 18, hudCol(fighter.index));
   text(fighter.dashCooldown>0 ? 'DASH '+fighter.dashCooldown.toFixed(1)+'s' : fighter.airDash&&!fighter.grounded?'DASH AL ATERRIZAR':fighter.shield<12?'DASH: SIN ESCUDO':'DASH LISTO',x+140,122,11,'#b8e3ed','center');
   if (fighter.combo > 1 && fighter.comboTime > 0) text(`${fighter.combo} HITS`, x + 285, 123, 20, '#ffe09a', 'right');
 }
@@ -3025,7 +3027,7 @@ function drawGame() {
     drawPowerFront(fighter);
     activeSwing=null;
     drawIdentityState(fighter);
-    text(typeof net!=='undefined'&&net.active&&fighter.index===netMine() ? 'TÚ' : fighter.index ? mode === 'versus' ? 'J2' : 'CPU' : 'J1', fighter.x, fighter.y - Math.max(108,(c.spriteHeight||51)*2+10)*powerStat(fighter,'scale',1), 13, fighter.index ? '#ff91ab' : '#d9fb6b', 'center');
+    text(typeof net!=='undefined'&&net.active&&fighter.index===netMine() ? 'TÚ' : hudTag(fighter.index), fighter.x, fighter.y - Math.max(108,(c.spriteHeight||51)*2+10)*powerStat(fighter,'scale',1), 13, fighter.index===2 ? '#8ae8ff' : fighter.index ? '#ff91ab' : '#d9fb6b', 'center');
     if (fighter.stun > .6) text('✦', fighter.x, fighter.y - 125, 22, '#fff4aa', 'center');
   }
   drawIdentityLinks();
@@ -3039,8 +3041,9 @@ function drawGame() {
   game.fighters.forEach(drawHud);
   const minutes = Math.floor(game.time / 60).toString().padStart(2, '0');
   const seconds = Math.floor(game.time % 60).toString().padStart(2, '0');
-  text(`${minutes}:${seconds}`, 600, 57, 30, '#fff3e2', 'center');
-  text(mode === 'practice' ? `DAÑO TOTAL ${Math.round(game.practiceDamage)}` : 'ÚLTIMA VIDA EN PIE', 600, 80, 11, '#d6bdd1', 'center');
+  const __ty=game.fighters.length>2?118:0;
+  text(`${minutes}:${seconds}`, 600, 57+__ty+(__ty?40:0), 30, '#fff3e2', 'center');
+  text(mode === 'practice' ? `DAÑO TOTAL ${Math.round(game.practiceDamage)}` : game.fighters.length>2?'ÚLTIMO EN PIE':'ÚLTIMA VIDA EN PIE', 600, 80+__ty+(__ty?40:0), 11, '#d6bdd1', 'center');
   if (game.countdown > 0) {
     ctx.fillStyle = '#15152366'; ctx.fillRect(0, 140, 1200, 450);
     text(game.countdown > .6 ? String(Math.ceil(game.countdown - .6)) : '¡LUCHA!', 600, 340, 100, '#d9fb6b', 'center');
@@ -3098,7 +3101,7 @@ function keyName(code) {
 }
 
 function renderBindings() {
-  $('bindingTable').innerHTML = `<thead><tr><th>ACCIÓN</th><th>JUGADOR 1</th><th>JUGADOR 2</th></tr></thead><tbody>${Object.entries(actionLabels).map(([action, label]) => `<tr><td>${label}</td>${controls.map((c, i) => `<td><button class="binding-button ${pendingBinding?.player === i && pendingBinding?.action === action ? 'listening' : ''}" data-player="${i}" data-action="${action}" aria-label="Cambiar ${label} de jugador ${i + 1}">${pendingBinding?.player === i && pendingBinding?.action === action ? 'Pulsa una tecla…' : keyName(c[action])}</button></td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('bindingTable').innerHTML = `<thead><tr><th>ACCIÓN</th>${controls.map((_,i)=>'<th>JUGADOR '+(i+1)+'</th>').join('')}</tr></thead><tbody>${Object.entries(actionLabels).map(([action, label]) => `<tr><td>${label}</td>${controls.map((c, i) => `<td><button class="binding-button ${pendingBinding?.player === i && pendingBinding?.action === action ? 'listening' : ''}" data-player="${i}" data-action="${action}" aria-label="Cambiar ${label} de jugador ${i + 1}">${pendingBinding?.player === i && pendingBinding?.action === action ? 'Pulsa una tecla…' : keyName(c[action])}</button></td>`).join('')}</tr>`).join('')}</tbody>`;
   document.querySelectorAll('.binding-button').forEach(button => button.onclick = () => {
     pendingBinding = { player: Number(button.dataset.player), action: button.dataset.action };
     keys.clear(); pressed.clear();
@@ -3106,7 +3109,7 @@ function renderBindings() {
     renderBindings();
   });
   const hints = controls.map((c, i) => `<b>J${i + 1}</b> ${keyName(c.left)} ${keyName(c.right)} mover · ${keyName(c.up)} arriba · ${keyName(c.jump)} saltar · ${keyName(c.dash)} dash · ${keyName(c.down)} abajo · ${keyName(c.attack)} ataque · ${keyName(c.special)} especial · ${keyName(c.shield)} escudo · ${keyName(c.ultimate)} ulti/poder`);
-  $('p1Hint').innerHTML = hints[0]; $('p2Hint').innerHTML = hints[1];
+  $('p1Hint').innerHTML = hints[0]; $('p2Hint').innerHTML = hints[1]; if($('p3Hint'))$('p3Hint').innerHTML = hints[2]||'';
   document.querySelectorAll('[data-key]').forEach(button => {
     button.dataset.action ??= Object.keys(defaultControls[0]).find(action => defaultControls[0][action] === button.dataset.key);
     button.dataset.key = controls[0][button.dataset.action];
@@ -3894,7 +3897,7 @@ function canonCast(f,direction){
   const k=direction==='up'?1:direction==='down'?2:0,T=typeof formOf==='function'?formOf(f):null;
   const kit=T&&T.kit&&T.kit[k]?T.kit:canonKits[characters[f.id].name];
   if(!kit)return false;
-  const t=game.fighters[1-f.index],face=f.face,floor=game.platforms[0];
+  const t=foeOf(f),face=f.face,floor=game.platforms[0];
   const E=(art,o={})=>identityEffect(f,art,o);
   const B=(art,o={})=>E(art,{x:f.x+face*60,y:f.y-48,width:100,height:95,damage:16,delay:.12,duration:.4,energyShot:false,...o});
   const boom=(color,size,shake)=>()=>impactBurst(f,t.x,t.y-50,color,size,shake);
@@ -4005,7 +4008,7 @@ canonKits['Deku']=[
   null, // ↑ Látigo negro: se mantiene
   ({f,face,E})=>{ // Delaware Smash: Air Force, disparo de aire con el dedo
     f.action=.3;f.cooldown=.8;
-    E('airBullet',{x:f.x+face*50,y:f.y-52,vx:face*820,width:44,height:44,damage:11,duration:.8,energyShot:false,color:'#c8fff0',onConnect:()=>impactBurst(f,game.fighters[1-f.index].x,game.fighters[1-f.index].y-50,'#c8fff0',110,.12)});
+    E('airBullet',{x:f.x+face*50,y:f.y-52,vx:face*820,width:44,height:44,damage:11,duration:.8,energyShot:false,color:'#c8fff0',onConnect:()=>impactBurst(f,foeOf(f).x,foeOf(f).y-50,'#c8fff0',110,.12)});
     E('ofaSpark',{follow:true,width:60,height:80,duration:.25,color:'#7dff8a'});
   }
 ];
@@ -4247,7 +4250,7 @@ performAttack=function(f,input,special){
   T.normal?.(formCtx(f),f.attack.direction);
 };
 function formCtx(f){
-  const t=game.fighters[1-f.index],face=f.face;
+  const t=foeOf(f),face=f.face;
   const E=(art,o={})=>identityEffect(f,art,o);
   const B=(art,o={})=>E(art,{x:f.x+face*60,y:f.y-48,width:100,height:95,damage:16,delay:.12,duration:.4,energyShot:false,...o});
   return {f,t,face,E,B,boom:(color,size,shake)=>()=>impactBurst(f,t.x,t.y-50,color,size,shake)};
@@ -4321,7 +4324,7 @@ drawCanonArt=function(e,p,r){if(formArts[e.art]){formArts[e.art](e,p,r);return t
 const _formDrawHud=drawHud;
 drawHud=function(f){
   _formDrawHud(f);const name=characters[f.id].name,T=transforms[name];if(!T)return;
-  const x=f.index===1?855:35,y=hasButtonAbility(name)?163:137;
+  const x=hudX(f.index),y=hasButtonAbility(name)?163:137;
   ctx.fillStyle='#181727';ctx.fillRect(x-12,y,322,23);ctx.fillStyle='#4d4260';ctx.fillRect(x,y+5,150,7);
   const cd=Math.max(0,(f.formReady||0)-game.time);
   let fill,label,col;const W=T.partner?'COMPAÑERO':T.armorSuit?'ARMADURA':'FORMA';
@@ -5273,8 +5276,8 @@ const PAD_NAMES={
 };
 const PAD_STORE='anime-rift-pad-v1';
 const padCopy=m=>Object.fromEntries(Object.entries(m).map(([a,l])=>[a,[...l]]));
-let padMaps=[padCopy(PAD_DEFAULT),padCopy(PAD_DEFAULT)];
-try{const saved=JSON.parse(localStorage.getItem(PAD_STORE));if(Array.isArray(saved))saved.slice(0,2).forEach((m,i)=>{for(const a of Object.keys(PAD_DEFAULT))if(Array.isArray(m?.[a])&&m[a].every(Number.isInteger))padMaps[i][a]=m[a];});}catch{}
+let padMaps=[padCopy(PAD_DEFAULT),padCopy(PAD_DEFAULT),padCopy(PAD_DEFAULT)];
+try{const saved=JSON.parse(localStorage.getItem(PAD_STORE));if(Array.isArray(saved))saved.slice(0,3).forEach((m,i)=>{for(const a of Object.keys(PAD_DEFAULT))if(Array.isArray(m?.[a])&&m[a].every(Number.isInteger))padMaps[i][a]=m[a];});}catch{}
 const savePadMaps=()=>{try{localStorage.setItem(PAD_STORE,JSON.stringify(padMaps));}catch{}};
 let padListen=null; // {player, action} mientras se espera el botón nuevo
 
@@ -5373,14 +5376,14 @@ function padAssign(button){
 }
 function padLoop(){
   const now=performance.now(),pads=connectedPads();
-  pads.slice(0,2).forEach((p,player)=>{
+  pads.slice(0,3).forEach((p,player)=>{
     const s=padState[player]||(padState[player]={held:new Set(),prev:[],lastUse:0});
     const down=p.buttons.map(x=>!!x?.pressed),edge=i=>down[i]&&!s.prev[i];
     if(down.some(Boolean)||p.axes.some(a=>Math.abs(a)>.5)){s.lastUse=now;document.body.classList.add('pad-on');}
     const fighting=currentScreen==='battle'&&game&&!game.paused&&!game.ended;
     if(padListen){const i=down.findIndex((d,k)=>d&&!s.prev[k]);if(i>=0){if(PAD_RESERVED.includes(i))padToast(padButtonName(player,i)+' está reservado: elige otro');else padAssign(i);}}
     else if((edge(9)||edge(8))&&currentScreen==='battle'&&game&&!game.ended&&!(typeof net!=='undefined'&&net.active))pauseMatch();
-    else if(fighting)padBattle(p,s,controls[player],padMaps[player]);
+    else if(fighting&&controls[player])padBattle(p,s,controls[player],padMaps[player]);
     else{if(s.held.size){s.held.forEach(k=>keys.delete(k));s.held=new Set();}if(player===0||!padState[0])padMenu(p,s,now,edge);}
     s.prev=down;
   });
@@ -5413,8 +5416,8 @@ startTransform=function(f){_padStartTransform(f);padRumble(padOfFighter(f.index)
 // ── Textos: en combate, quien juega con mando ve sus botones ──
 const _padKeyName=keyName;
 keyName=function(code){
-  if(currentScreen==='battle')for(let i=0;i<2;i++){
-    if(!padUsedBy(i))continue;
+  if(currentScreen==='battle')for(let i=0;i<controls.length;i++){
+    if(!padUsedBy(i)||!padMaps[i])continue;
     const action=Object.keys(controls[i]).find(a=>controls[i][a]===code);
     if(action&&padMaps[i][action])return padLabel(i,action).split('/')[0];
   }
@@ -5437,10 +5440,10 @@ function updatePadHint(){
 function renderPadBindings(){
   const box=document.getElementById('padBindings');if(!box)return;
   const pads=connectedPads();
-  box.querySelector('tbody').innerHTML=Object.entries(PAD_ACTIONS).map(([a,label])=>`<tr><td>${label}</td>${[0,1].map(i=>{
+  box.querySelector('tbody').innerHTML=Object.entries(PAD_ACTIONS).map(([a,label])=>`<tr><td>${label}</td>${[0,1,2].map(i=>{
     const on=padListen&&padListen.player===i&&padListen.action===a;
     return `<td><button class="binding-button pad-bind${on?' listening':''}" data-player="${i}" data-action="${a}">${on?'PULSA UN BOTÓN…':padLabel(i,a)}</button></td>`;}).join('')}</tr>`).join('');
-  box.querySelector('.pad-status').textContent=pads.length?`Conectados: ${pads.length} mando${pads.length>1?'s':''}. El primero es J1 y el segundo J2.`:'No hay ningún mando conectado: conéctalo y pulsa un botón.';
+  box.querySelector('.pad-status').textContent=pads.length?`Conectados: ${pads.length} mando${pads.length>1?'s':''}. El primero es J1, el segundo J2 y el tercero J3.`:'No hay ningún mando conectado: conéctalo y pulsa un botón.';
   box.querySelectorAll('.pad-bind').forEach(btn=>btn.onclick=()=>{
     const same=padListen&&padListen.player===+btn.dataset.player&&padListen.action===btn.dataset.action;
     padListen=same?null:{player:+btn.dataset.player,action:btn.dataset.action};renderPadBindings();
@@ -5450,10 +5453,10 @@ function renderPadBindings(){
 $('bindingTable')?.insertAdjacentHTML('afterend',`<div id="padBindings" class="pad-help"><h3>🎮 MANDO</h3>
 <p class="pad-status"></p>
 <p>Pulsa un botón de la tabla y después el botón del mando que quieras usar. Si ese botón ya hacía otra cosa, se intercambian. Se guarda automáticamente.</p>
-<table class="pad-table"><thead><tr><th>ACCIÓN</th><th>MANDO 1 (J1)</th><th>MANDO 2 (J2)</th></tr></thead><tbody></tbody></table>
+<table class="pad-table"><thead><tr><th>ACCIÓN</th><th>MANDO 1 (J1)</th><th>MANDO 2 (J2)</th><th>MANDO 3 (J3)</th></tr></thead><tbody></tbody></table>
 <p>Fijos: stick izquierdo o cruceta para mover y apuntar · stick derecho: ataque dirigido · Start: pausa. En los menús: cruceta, A/✕ para elegir y B/○ para volver.</p>
 <button id="padReset" class="secondary">RESTABLECER BOTONES DEL MANDO</button></div>`);
-$('padReset')?.addEventListener('click',()=>{padMaps=[padCopy(PAD_DEFAULT),padCopy(PAD_DEFAULT)];padListen=null;savePadMaps();renderPadBindings();updatePadHint();padToast('Botones del mando restablecidos');});
+$('padReset')?.addEventListener('click',()=>{padMaps=[padCopy(PAD_DEFAULT),padCopy(PAD_DEFAULT),padCopy(PAD_DEFAULT)];padListen=null;savePadMaps();renderPadBindings();updatePadHint();padToast('Botones del mando restablecidos');});
 $('helpDialog')?.addEventListener('close',()=>{padListen=null;renderPadBindings();});
 renderPadBindings();updatePadHint();
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -6676,7 +6679,7 @@ function chaosTick(dt){
       particles(m.tx,m.gy-10,'#ff8a3d',14);particles(m.tx,m.gy-10,'#ffe14f',8);if(typeof VIS!=='undefined'){VIS.cam.punch=Math.min(.08,VIS.cam.punch+.03);vDust(m.tx,m.gy,1.2);}game.shake=Math.max(game.shake||0,.12);}}
   CHAOS.meteors=CHAOS.meteors.filter(m=>m.t<m.T+.05);
 }
-function chaosApply(f,type){const I=CHAOS_ITEMS[type],t=game.fighters[1-f.index],until=game.time+8;f.cbuff=f.cbuff||{};CHAOS.picked[f.index]++;
+function chaosApply(f,type){const I=CHAOS_ITEMS[type],t=foeOf(f),until=game.time+8;f.cbuff=f.cbuff||{};CHAOS.picked[f.index]++;
   game.messages.push({text:I.name,x:f.x,y:f.y-150,life:1.2,color:I.col});particles(f.x,f.y-50,I.col,22);sound(660,.18,'square');
   if(type==='heal')heal(f,22);
   else if(type==='energy'){f.energy=100;if(f.ult!==undefined)f.ult=Math.min(100,f.ult+35);}
@@ -7513,7 +7516,7 @@ const ECHO_KEYS=['art','x','y','vx','vy','face','rot','rift','skull','count','fi
 function armorImpact(f,t,T,big,acc=ARMOR_GREEN){identityEffect(f,'aImpact',{x:t.x,y:t.y-50,width:big?280:150,height:big?280:150,duration:big?.45:.25,color:T.aura,color2:acc,energyShot:false,seed:Math.random()*3});
   particles(t.x,t.y-50,acc,big?22:8);particles(t.x,t.y-50,'#ffffff',big?10:4);if(big){game.hitstop=Math.max(game.hitstop||0,.08);game.shake=Math.max(game.shake||0,.32);}}
 const ARM_CALL=[];
-function armorSpectacle(T,k,fn,base){return c=>{const f=c.f,t=c.t||game.fighters[1-f.index],n0=game.effects.length,ch=characters[f.id],acc=base?(T.suit?.hi||'#ffffff'):ARMOR_GREEN;
+function armorSpectacle(T,k,fn,base){return c=>{const f=c.f,t=c.t||foeOf(f),n0=game.effects.length,ch=characters[f.id],acc=base?(T.suit?.hi||'#ffffff'):ARMOR_GREEN;
   ARM_CALL.push({side:f.index,name:base==='form'?T.names[k]:base?((ch.special||[])[k]||''):T.names[k],who:ch.name,color:T.aura,accent:base?T.aura:ARMOR_GREEN,base,t:game.time});
   identityEffect(f,'aBurst',{follow:true,width:base?190:230,height:base?190:230,duration:.5,color:T.aura,color2:acc,energyShot:false});
   game.shake=Math.max(game.shake||0,.18);sound(90,.25,'sawtooth');
@@ -7877,7 +7880,7 @@ Object.assign(QART,QFORM);Object.assign(formArts,QFORM);
 {const ow=formArts.qDarkWings;formArts.qDarkWings=QART.qDarkWings=function(e,p,r){ow(e,p,r);if(!e.heads)return;ctx.save();FX.fade(e,p,.6);const R=e.width*.62*Math.min(1,e.age/.12);
   for(const sd of [-1,1])for(let i=0;i<3;i++){const a=-Math.PI/2+sd*(.55+i*.42),x=Math.cos(a)*R*.9,y=Math.sin(a)*R*.9;ctx.fillStyle='#efe8f4';ctx.beginPath();ctx.ellipse(x,y,9,11,0,0,7);ctx.fill();ctx.fillStyle='#1a0e24';ctx.fillRect(x-5,y-3,3,4);ctx.fillRect(x+2,y-3,3,4);ctx.fillRect(x-3,y+5,6,2);}ctx.restore();};}
 
-const fctx=c=>{const f=c.f,t=c.t||game.fighters[1-f.index],face=c.face||f.face,dist=Math.abs(t.x-f.x),near=t.lives>0&&dist<560;
+const fctx=c=>{const f=c.f,t=c.t||foeOf(f),face=c.face||f.face,dist=Math.abs(t.x-f.x),near=t.lives>0&&dist<560;
   return {f,t,face,E:c.E,boom:c.boom||((col,s,sh)=>()=>impactBurst(f,t.x,t.y-50,col,s,sh)),dist,near,floor:game.platforms[0],jump:(vx,vy)=>{f.vx=face*vx;f.vy=-vy;f.grounded=false;f.recovery=true;f.jumps=Math.max(1,f.jumps);},
     aim:(r,off)=>near&&dist<r?{x:t.x,y:t.y-50}:{x:f.x+face*off,y:f.y-50}};};
 const FORM_KITS={
@@ -9271,7 +9274,7 @@ const R={
   star(x,y,r,col,a=1,n=4){const p=[];for(let i=0;i<n*2;i++){const rr=i%2?r*.35:r,ang=i*Math.PI/n;p.push([x+Math.cos(ang)*rr,y+Math.sin(ang)*rr]);}R.poly(p,col,a);},
   eye(x,y,w,look,col='#c81e3a',a=1){R.poly([[x-w,y],[x,y-w*.55],[x+w,y],[x,y+w*.55]],'#f6efe6',a);R.c(x+look*w*.25,y,w*.32,col,a);R.c(x+look*w*.25,y,w*.14,'#140a10',a);}
 };
-const rivalOfR=f=>game.fighters[1-f.index];
+const rivalOfR=f=>foeOf(f);
 // ---------- Dibujo propio de cada poder: back (detrás del luchador), front (delante), rival (encima del rival) ----------
 // Todos reciben (f, P, k): f el luchador, P su estado de poder, k los segundos desde que lo activó.
 const AUR={
@@ -9435,7 +9438,7 @@ Object.entries(ULT_TXT).forEach(([n,d])=>{if(ultimates[n])ultimates[n][1]=d;});
 const offline=()=>!(typeof net!=='undefined'&&net.active);
 function rCut(f,name,kind,sub){if(!game)return;const id=f.id;game.__cut={owner:f.index,id,name,kind,sub:sub||'',t0:performance.now(),col:characters[id].color||'#ffffff'};if(game.ultimateBanner)game.ultimateBanner.left=0;if(offline())game.hitstop=Math.max(game.hitstop||0,.38);}
 const _rUlt=activateUltimate;
-activateUltimate=function(f,...a){const n=characters[f.id]?.name,t=game&&game.fighters[1-f.index],d=t?Math.abs(t.x-f.x):0,old=new Set(game?game.effects:[]);
+activateUltimate=function(f,...a){const n=characters[f.id]?.name,t=game&&foeOf(f),d=t?Math.abs(t.x-f.x):0,old=new Set(game?game.effects:[]);
   const ok=_rUlt.call(this,f,...a);
   if(ok){try{ULT_PRE[n]?.(f,t,d);ULT_POST[n]?.(f,t,d,game.effects.filter(e=>!old.has(e)&&e.owner===f.index));}catch(e){}rCut(f,ultimates[n][0],'ULTI');}
   return ok;};
@@ -9542,7 +9545,7 @@ const _vrBg=background;
 background=function(context,width,height,theme,time,...rest){const r=_vrBg(context,width,height,theme,time,...rest);
   if(game&&game.__pscene&&context===ctx&&width===1200&&!game.ended){const Q=game.__pscene,k=game.time-Q.t0;if(k>1.4)game.__pscene=null;else{const e=Math.min(1,k/.15)*Math.min(1,(1.4-k)/.4),u=game.fighters[Q.owner];g=context;g.save();try{fill('#05040c',.6*e);glow(u.x,u.y-60,420,Q.col,.55*e);rays(u.x,u.y-60,28,60+k*200,900,Q.col,8,.35*e,k*.6);for(let i=0;i<3;i++){const w=(k*1.4+i/3)%1;ring(u.x,u.y-60,80+w*700,50+w*420,Q.col,6,e*(1-w));}word(Q.txt,600,330,120,Q.col,.22*e,0);}catch(err){}finally{g.restore();}}}
   const S=game&&game.__scene;if(!S||context!==ctx||width!==1200||game.ended)return r;const k=game.time-S.t0;if(k>SCENE_T){game.__scene=null;return r;}
-  const e=Math.min(1,k/.25)*Math.min(1,(SCENE_T-k)/.45),u=game.fighters[S.owner],rv=game.fighters[1-S.owner],F=SCN[S.name];
+  const e=Math.min(1,k/.25)*Math.min(1,(SCENE_T-k)/.45),u=game.fighters[S.owner],rv=foeOf(game.fighters[S.owner]),F=SCN[S.name];
   g=context;g.save();try{if(F)F(u,rv,k,e);else{fill('#000000',.7*e);glow(u.x,u.y-60,260,characters[u.id].color||'#ffffff',.6*e);}}catch(err){}finally{g.restore();}return r;};
 // Aura grande del poder (detrás) y de la ulti mientras dura la escena
 function bigAura(f,col,power,k){g=ctx;g.save();try{const t=game.time,X=f.x,Y=f.y,pul=1+Math.sin(t*8)*.06,s=power?1:1.35;
@@ -9613,7 +9616,7 @@ function addFighter(d){
   NEWF.push(d.name);
 }
 // ---------- utilidades de combate ----------
-const rivalN=f=>game.fighters[1-f.index];
+const rivalN=f=>foeOf(f);
 const nameOf=f=>characters[f.id]&&characters[f.id].name;
 function freeze(f,t,dur,art){if(!t||t.invincible>0||t.lives<=0)return;t.stun=Math.max(t.stun,dur);t.vx=0;t.vy=0;t.__nFreeze=game.time+dur;t.__fx=t.x;t.__fy=t.y;
   identityEffect(f,art,{x:t.x,y:t.y-50,width:120,height:120,duration:dur,damage:0,tick:e=>{e.x=t.x;e.y=t.y-50;}});}
@@ -10155,7 +10158,7 @@ powers['Killua']={n:'Godspeed',t:'GODSPEED',d:'Une Whirlwind y Speed of Lightnin
 // ============================================================ enganches comunes ============================================================
 // dibujo de los efectos propios
 {const _nd=drawEffect;drawEffect=function(e,...a){
-  const o=e&&game&&game.fighters?game.fighters[e.owner]:null,n=o&&characters[o.id]&&characters[o.id].name,U=n&&e.art&&NART[n]&&NART[n][e.art];
+  const o=e&&game&&game.fighters?game.fighters[e.owner]:null,n=o&&characters[o.id]&&characters[o.id].name,U=n&&e.art&&(NART[n]&&NART[n][e.art]||(e.art==='samaBurn'&&NART.Sasuke&&NART.Sasuke.samaBurn));
   if(!U||e.ghost){const r=_nd(e,...a);if(e&&e.__copy&&game&&e.age>=(e.delay||0)){ctx.save();BA=cl(e.life*6);rg(e.x,e.y,Math.max(30,(e.width||60)*.45),Math.max(24,(e.height||60)*.4),'#ff2a3a',2,.75);gl(e.x,e.y,Math.max(30,(e.width||60)*.5),'#ff2a3a',.3);ctx.restore();BA=1;}return r;}
   const d=e.delay||0,pre=e.age<d,t=pre?0:cl((e.age-d)/Math.max(.01,(e.duration||.5)-d));
   ctx.save();ctx.translate(e.x,e.y);BA=cl(Math.min(1,e.life*7)*(e.fade||1));ctx.globalAlpha=BA;
@@ -11158,6 +11161,94 @@ performAttack=function(f,input,special){
   return _pa.apply(this,arguments);};
 // explicación en la ayuda del combate
 document.querySelectorAll('*').forEach(el=>{if(el.children.length===0&&el.textContent.startsWith('Usa el dash para entrar'))el.textContent+=' Combos: un golpe normal que acierta se puede cancelar en un especial; a partir del tercer golpe de la cadena el especial hace hasta un 35 % más. Repetir el mismo golpe hace cada vez menos daño.';});
+})();
+</script>
+<!--@@TRES-->
+<script>
+'use strict';
+// ===== Modo 3 jugadores: todos contra todos, cada uno con teclado o mando (o CPU) =====
+// Con dos luchadores todo funciona exactamente igual que antes: foeOf devuelve al otro.
+function foesOf(f){const F=game&&game.fighters;if(!F||!f)return [];if(F.length<3)return [F[1-f.index]];return F.filter(x=>x!==f&&x.lives>0&&!x.__out);}
+function foeOf(f,from){const F=game&&game.fighters;if(!F||!f)return F&&F[0];if(F.length<3)return F[1-f.index];
+  const L=F.filter(x=>x!==f&&x.lives>0&&!x.__out);if(!L.length)return F.find(x=>x!==f);const p=from||f;
+  return L.reduce((a,b)=>Math.hypot(b.x-p.x,b.y-p.y)<Math.hypot(a.x-p.x,a.y-p.y)?b:a);}
+const TRIO=window.TRIO={human:[true,true,true],cols:['#d9fb6b','#ff537e','#6ae0ff']};
+function isHuman(i){return i===0||mode==='versus'||(mode==='trio'&&TRIO.human[i]);}
+function spawnX(i){return game&&game.fighters.length>2?[400,600,800][i]:(i?780:420);}
+function hudX(i){return game&&game.fighters.length>2?[35,445,855][i]:(i?855:35);}
+function hudCol(i){return i===2?TRIO.cols[2]:i?'#ff537e':'#d9fb6b';}
+function hudTag(i){if(!i)return 'J1';if(mode==='versus')return 'J2';if(mode==='trio')return TRIO.human[i]?'J'+(i+1):'CPU '+(i+1);return 'CPU';}
+(()=>{
+// --- controles del jugador 3 (teclado numérico por defecto, se pueden cambiar) ---
+const P3KEY='anime-rift-controls-p3';
+const P3DEF={left:'Numpad4',right:'Numpad6',up:'Numpad8',jump:'Numpad0',dash:'Numpad7',down:'Numpad5',attack:'Numpad1',special:'Numpad2',shield:'Numpad3',ultimate:'Numpad9'};
+const ensure3=()=>{if(controls.length<3){let c={...P3DEF};try{const s=JSON.parse(localStorage.getItem(P3KEY));if(s&&Object.keys(P3DEF).every(a=>allowedBinding(s[a])))c=s;}catch{}
+  const used=new Set(controls.slice(0,2).flatMap(x=>Object.values(x)));if(Object.values(c).some(k=>used.has(k)))c={...P3DEF};controls.push(c);}boundKeys=new Set(controls.flatMap(x=>Object.values(x)));};
+ensure3();
+saveBindings=function(){boundKeys=new Set(controls.flatMap(c=>Object.values(c)));
+  try{localStorage.setItem('anime-rift-controls-v1',JSON.stringify(controls.slice(0,2)));if(controls[2])localStorage.setItem(P3KEY,JSON.stringify(controls[2]));$('bindingStatus').textContent='Controles guardados en este navegador.';}
+  catch{$('bindingStatus').textContent='Controles aplicados para esta sesión. El navegador no permite guardarlos.';}
+  renderBindings();};
+const _rb=renderBindings;renderBindings=function(){ensure3();return _rb.apply(this,arguments);};
+{const p2=$('p2Hint');if(p2&&!$('p3Hint')){const el=document.createElement('p');el.id='p3Hint';el.className=p2.className;el.hidden=true;p2.after(el);}}
+renderBindings();
+
+// --- tarjeta del modo ---
+{const v=document.querySelector('.mode-card[data-mode="versus"]');if(v&&!document.querySelector('[data-mode="trio"]')){
+  v.insertAdjacentHTML('afterend','<button class="mode-card" data-mode="trio"><span class="mode-icon">Ⅲ</span><div><small>TRES JUGADORES · LOCAL</small><h3>TODOS CONTRA TODOS</h3><p>Teclado o mando para cada uno, o CPU en los huecos. Gana el último en pie.</p></div><span class="arrow">↗</span></button>');
+  document.querySelector('[data-mode="trio"]').onclick=()=>selectMode('trio');}}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.mode-card[data-mode=trio]{--mc:#6ae0ff}body.touch [data-mode="trio"]{display:none}
+#selectionLayout.trio{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:auto auto!important}
+#selectionLayout.trio>.roster-area{grid-column:1/-1!important;grid-row:2!important}
+#selectionLayout.trio>#playerPreview{grid-column:1!important;grid-row:1!important}#selectionLayout.trio>#enemyPreview{grid-column:2!important;grid-row:1!important}#selectionLayout.trio>#thirdPreview{grid-column:3!important;grid-row:1!important}
+#thirdPreview .trio-toggle,#enemyPreview .trio-toggle{margin-top:8px;padding:6px 10px;border-radius:6px;border:1px solid #6ae0ff;background:#1d2a3a;color:#e8f8ff;font:800 12px 'DM Sans',sans-serif;cursor:pointer}
+#thirdPreview small{color:#6ae0ff}.battle-foot>#p3Hint{flex:1 1 0%}
+</style>`);
+
+// --- selección de modo y de personajes ---
+const _sm=selectMode;selectMode=function(m){
+  if(m!=='trio'&&selected.length>2)selected=selected.slice(0,2);
+  if(m==='trio'&&selected.length<3)selected=[selected[0],selected[1],(Math.max(selected[0],selected[1])+1)%characters.length];
+  const r=_sm.apply(this,arguments);
+  if(m==='trio'){$('modeLabel').textContent='3 JUGADORES · TODOS CONTRA TODOS';$('stockLabel').hidden=false;$('difficultyLabel').hidden=false;}
+  return r;};
+const _rs=renderSelection;renderSelection=function(){
+  const r=_rs.apply(this,arguments);const lay=$('selectionLayout');const trio=mode==='trio';lay.classList.toggle('trio',trio);
+  let third=$('thirdPreview');
+  if(!trio){if(third)third.remove();return r;}
+  if(!third){third=document.createElement('article');third.id='thirdPreview';third.className='fighter-preview enemy';$('enemyPreview').after(third);}
+  const tag=i=>TRIO.human[i]?'J'+(i+1)+' · JUGADOR '+(i+1):'J'+(i+1)+' · CPU';
+  const box=(el,i)=>{const c=characters[selected[i]];if(i===1){const s=el.querySelector('small');if(s)s.textContent=tag(1)+(selectionSide===1?' ◂ ELIGIENDO':'');}
+    else{el.classList.toggle('editing',selectionSide===2);el.innerHTML=`<small>${tag(2)} ${selectionSide===2?'◂ ELIGIENDO':''}</small><canvas width="210" height="175"></canvas><h2>${c.name.toUpperCase()}</h2><p class="form-name">${c.form}</p><p>${c.series}</p><p class="class-badge">${combatProfiles[selected[2]].role}</p>`;
+      portrait(el.querySelector('canvas'),selected[2],true);el.tabIndex=0;el.onclick=()=>{selectionSide=2;renderSelection();};}
+    const b=document.createElement('button');b.className='trio-toggle';b.textContent=TRIO.human[i]?'🎮 HUMANO · cambiar a CPU':'🤖 CPU · cambiar a humano';
+    b.onclick=ev=>{ev.stopPropagation();TRIO.human[i]=!TRIO.human[i];renderSelection();};el.appendChild(b);};
+  box($('enemyPreview'),1);box(third,2);return r;};
+
+// --- inicio del combate ---
+const _st=startMatch;startMatch=function(){
+  if(mode!=='trio'&&selected.length>2)selected=selected.slice(0,2);
+  const r=_st.apply(this,arguments);
+  if(mode==='trio'&&game){game.fighters.forEach((f,i)=>{f.x=spawnX(i);f.face=i===2?-1:1;});
+    $('battleMode').textContent='3 JUGADORES / '+$('arenaSelect').selectedOptions[0].text.toUpperCase();
+    $('p2Hint').hidden=!TRIO.human[1];$('p3Hint').hidden=!TRIO.human[2];}
+  else if($('p3Hint'))$('p3Hint').hidden=true;
+  return r;};
+
+// --- eliminados: salen del combate ---
+const _uf=updateFighter;updateFighter=function(f,input,dt){if(f.__out){f.x=-4000;f.y=-4000;f.vx=f.vy=0;f.attack=null;return;}return _uf.apply(this,arguments);};
+const _ll=loseLife;loseLife=function(f){if(f.__out)return;const r=_ll.apply(this,arguments);
+  if(game.fighters.length>2&&f.lives<=0&&mode!=='practice'){f.__out=true;game.effects=game.effects.filter(e=>e.owner!==f.index);game.messages.push({text:hudTag(f.index)+' ELIMINADO',x:600,y:280,life:1.4,color:hudCol(f.index)});}
+  return r;};
+{const _d=damage;damage=function(t,a,...r){if(t&&a&&t!==a)t.__lastBy=a.index;return _d.call(this,t,a,...r);};}
+const _em=endMatch;endMatch=function(w){const r=_em.apply(this,arguments);
+  if(mode==='trio'&&w){$('resultEyebrow').textContent=TRIO.human[w.index]?'VICTORIA · '+hudTag(w.index):'GANA LA CPU';
+    $('overlayText').textContent=`${hudTag(w.index)} · ${w.kos} KO · ${Math.round(w.damageDone)} de daño · ${Math.floor(game.time)} segundos`;}
+  return r;};
+// --- dibujo: no pintar a los eliminados ---
+if(typeof drawFighter==='function'){const _df=drawFighter;drawFighter=function(f,...a){if(f&&f.__out)return;return _df.call(this,f,...a);};}
+if(typeof drawHud==='function'){const _dh=drawHud;drawHud=function(f,...a){const r=_dh.call(this,f,...a);if(f&&f.__out){ctx.save();ctx.globalAlpha=.75;ctx.fillStyle='#10121e';const x=hudX(f.index);ctx.fillRect(x-12,20,322,116);ctx.restore();text('ELIMINADO',x+150,85,24,hudCol(f.index),'center');}return r;};}
 })();
 </script>
 </body>
